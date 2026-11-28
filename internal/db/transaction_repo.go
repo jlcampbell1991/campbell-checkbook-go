@@ -2,12 +2,25 @@ package db
 
 import (
 	"context"
+	"fmt"
+	"time"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
 type TransactionRepository struct {
 	Pool *pgxpool.Pool
+}
+
+func parseDate(s string) (time.Time, error) {
+	// Try ISO‑8601 / RFC3339 first.
+	if t, err := time.Parse(time.RFC3339, s); err == nil {
+		return t, nil
+	}
+	// Fallback to simple date layout used by the Scala reference.
+	const layout = "2006-01-02"
+	return time.Parse(layout, s)
 }
 
 func NewTransactionRepository(pool *pgxpool.Pool) *TransactionRepository {
@@ -30,11 +43,19 @@ func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
 
 	var txs []domain.Transaction
 	for rows.Next() {
-		var t domain.Transaction
-		if err := rows.Scan(&t.ID, &t.Date, &t.Memo, &t.Amount, &t.Category, &t.LineItemID, &t.LineItem, &t.LineItemBalance, &t.Reconciled, &t.AccountID, &t.LocationID); err != nil {
+		var (
+			id, dateStr, memo, category, lineItemID, lineItem, accountID, locationID string
+			amount, lineItemBalance                                                  float64
+			reconciled                                                               bool
+		)
+		if err := rows.Scan(&id, &dateStr, &memo, &amount, &category, &lineItemID, &lineItem, &lineItemBalance, &reconciled, &accountID, &locationID); err != nil {
 			return nil, err
 		}
-		txs = append(txs, t)
+		dt, err := parseDate(dateStr)
+		if err != nil {
+			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+		}
+		txs = append(txs, domain.Transaction{ID: id, Date: dt, Memo: memo, Amount: amount, Category: category, LineItemID: lineItemID, LineItem: lineItem, LineItemBalance: lineItemBalance, Reconciled: reconciled, AccountID: accountID, LocationID: locationID})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -53,11 +74,19 @@ func (r *TransactionRepository) GetAll() ([]domain.Transaction, error) {
 
 	var txs []domain.Transaction
 	for rows.Next() {
-		var t domain.Transaction
-		if err := rows.Scan(&t.ID, &t.Date, &t.Memo, &t.Amount, &t.Category, &t.LineItemID, &t.LineItem, &t.LineItemBalance, &t.Reconciled, &t.AccountID, &t.LocationID); err != nil {
+		var (
+			id, dateStr, memo, category, lineItemID, lineItem, accountID, locationID string
+			amount, lineItemBalance                                                  float64
+			reconciled                                                               bool
+		)
+		if err := rows.Scan(&id, &dateStr, &memo, &amount, &category, &lineItemID, &lineItem, &lineItemBalance, &reconciled, &accountID, &locationID); err != nil {
 			return nil, err
 		}
-		txs = append(txs, t)
+		dt, err := parseDate(dateStr)
+		if err != nil {
+			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+		}
+		txs = append(txs, domain.Transaction{ID: id, Date: dt, Memo: memo, Amount: amount, Category: category, LineItemID: lineItemID, LineItem: lineItem, LineItemBalance: lineItemBalance, Reconciled: reconciled, AccountID: accountID, LocationID: locationID})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
