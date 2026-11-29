@@ -99,6 +99,7 @@ func (s *transactionService) new(w http.ResponseWriter, r *http.Request) {
 		AccountID:  accountID,
 		LineItemID: lineItemID,
 	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := s.tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
 		log.Printf("add template error: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
