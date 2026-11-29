@@ -83,12 +83,21 @@ func (s *transactionService) index(w http.ResponseWriter, r *http.Request) {
 
 // new renders the add‑transaction form.
 func (s *transactionService) new(w http.ResponseWriter, r *http.Request) {
+	// Prefer query parameters but fallback to URL params for nested routes.
+	accountID := r.URL.Query().Get("account_id")
+	lineItemID := r.URL.Query().Get("line_item_id")
+	if accountID == "" {
+		accountID = chi.URLParam(r, "account_id")
+	}
+	if lineItemID == "" {
+		lineItemID = chi.URLParam(r, "line_item_id")
+	}
 	data := struct {
 		AccountID  string
 		LineItemID string
 	}{
-		AccountID:  r.URL.Query().Get("account_id"),
-		LineItemID: r.URL.Query().Get("line_item_id"),
+		AccountID:  accountID,
+		LineItemID: lineItemID,
 	}
 	if err := s.tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
 		log.Printf("add template error: %v", err)
