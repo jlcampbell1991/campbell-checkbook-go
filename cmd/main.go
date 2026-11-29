@@ -51,6 +51,10 @@ func main() {
 	// Initialize transaction handler with its repository and templates
 	handlers.InitTransactions(db.NewTransactionRepository(pool), tmpl)
 
+	// Initialize line items handler and mount routes
+	lineItemRepo := db.NewLineItemRepository(pool)
+	r.Mount("/line-items", handlers.LineItemRoutes(tmpl, lineItemRepo))
+
 	config.Load()
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
