@@ -2,20 +2,27 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
 type mockTransactionRepoBalance struct{ balance float64 }
 
+// helper to provide a constant time for test stability.
+func timeNowCat() time.Time { return time.Date(2023, 1, 2, 0, 0, 0, 0, time.UTC) }
+
+func (m *mockTransactionRepoBalance) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error { return nil }
+
 func (m *mockTransactionRepoBalance) Index(page int) ([]domain.Transaction, error) {
 	return []domain.Transaction{{
 		ID:              "tx1",
-		Date:            timeNow(),
+		Date:            timeNowCat(),
 		Memo:            "Memo",
 		Amount:          10,
 		Category:        "ignore",

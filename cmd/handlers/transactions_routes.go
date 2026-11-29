@@ -40,6 +40,8 @@ func TransactionRoutes(t *template.Template, repo TransactionRepo) chi.Router {
 	r.Post("/", s.create)                                // handle form submission
 	r.Get("/{id}/toggle-reconciled", s.toggleReconciled) // toggle reconciled status (now GET)
 	// Additional routes (edit, delete, etc.) can be added here.
+	r.Get("/{id}/edit", s.edit)                                 // render edit form
+	r.Post("/{id}/edit", s.update)                               // handle edit submission
 	return r
 }
 
