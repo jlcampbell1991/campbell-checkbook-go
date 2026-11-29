@@ -49,7 +49,8 @@ func main() {
 		log.Fatalf("failed to parse templates: %v", err)
 	}
 	// Initialize transaction handler with its repository and templates
-	handlers.InitTransactions(db.NewTransactionRepository(pool), tmpl)
+	// Initialize transaction service routes
+	handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)) // ensure stub repo used
 
 	config.Load()
 	r := chi.NewRouter()
@@ -67,7 +68,7 @@ func main() {
 	// Mount accounts routes (including home page)
 	r.Mount("/", handlers.NewAccountsHandler(db.NewAccountRepository(pool), tmpl).Router())
 	// Register transactions index route
-	r.Get("/transactions", handlers.TransactionsIndex)
+	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
 
 	port := os.Getenv("PORT")
 	if port == "" {
