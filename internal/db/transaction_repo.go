@@ -142,6 +142,12 @@ func (r *TransactionRepository) GetLineItem(ctx context.Context, id string) (dom
 	return li, nil
 }
 
+// UpdateLineItemBalance updates the balance of a line item.
+func (r *TransactionRepository) UpdateLineItemBalance(ctx context.Context, id string, newBal float64) error {
+	_, err := r.Pool.Exec(ctx, "UPDATE checkbook_line_items SET balance=$1 WHERE id=$2", newBal, id)
+	return err
+}
+
 // Show retrieves a transaction by ID.
 func (r *TransactionRepository) Show(ctx context.Context, id string) (domain.Transaction, error) {
 	var (

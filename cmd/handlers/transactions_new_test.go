@@ -15,6 +15,10 @@ import (
 type mockCreateRepo struct {
 	createdTx    *domain.Transaction
 	createCalled bool
+	// New fields for line item balance update verification
+	updateCalled bool
+	updatedID    string
+	updatedBal   float64
 }
 
 func (m *mockCreateRepo) Index(page int) ([]domain.Transaction, error) { return nil, nil }
@@ -32,7 +36,14 @@ func (m *mockCreateRepo) Show(ctx context.Context, id string) (domain.Transactio
 	return domain.Transaction{}, nil
 }
 func (m *mockCreateRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
-func (m *mockCreateRepo) Delete(ctx context.Context, id string) error             { return nil }
+func (m *mockCreateRepo) Delete(ctx context.Context, id string) error { return nil }
+
+func (m *mockCreateRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
+	m.updateCalled = true
+	m.updatedID = id
+	m.updatedBal = bal
+	return nil
+}
 
 func TestTransactionNewForm(t *testing.T) {
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
@@ -93,6 +104,16 @@ func TestTransactionCreate(t *testing.T) {
 	if loc != "/line-items/li1" {
 		t.Fatalf("unexpected redirect location: %s", loc)
 	}
+	// Verify that line item balance update was called with correct parameters.
+	if !repo.updateCalled {
+		t.Fatalf("repo UpdateLineItemBalance not called")
+	}
+	if repo.updatedID != "li1" {
+		t.Fatalf("unexpected line-item ID for balance update: %s", repo.updatedID)
+	}
+	if repo.updatedBal != expectedBal {
+		t.Fatalf("expected balance %v, got %v", expectedBal, repo.updatedBal)
+	}
 }
 
 func TestTransactionCreateWithdrawal(t *testing.T) {
@@ -126,5 +147,15 @@ func TestTransactionCreateWithdrawal(t *testing.T) {
 	expectedBal := -2.34 // 10.0 - 12.34
 	if repo.createdTx.LineItemBalance != expectedBal {
 		t.Fatalf("expected line item balance %v, got %v", expectedBal, repo.createdTx.LineItemBalance)
+	}
+	// Verify that line item balance update was called with correct parameters.
+	if !repo.updateCalled {
+		t.Fatalf("repo UpdateLineItemBalance not called")
+	}
+	if repo.updatedID != "li2" {
+		t.Fatalf("unexpected line-item ID for balance update: %s", repo.updatedID)
+	}
+	if repo.updatedBal != expectedBal {
+		t.Fatalf("expected balance %v, got %v", expectedBal, repo.updatedBal)
 	}
 }

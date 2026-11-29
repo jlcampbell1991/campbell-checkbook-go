@@ -48,6 +48,16 @@ func TestNestedTransactionCreate(t *testing.T) {
 	if repo.createdTx == nil || repo.createdTx.LineItemID != "liNested" {
 		t.Fatalf("transaction LineItemID not set from URL, got %v", repo.createdTx)
 	}
+	// Verify line item balance update called correctly
+	if !repo.updateCalled {
+		t.Fatalf("repo UpdateLineItemBalance not called")
+	}
+	if repo.updatedID != "liNested" {
+		t.Fatalf("unexpected line-item ID for balance update: %s", repo.updatedID)
+	}
+	if repo.updatedBal != repo.createdTx.LineItemBalance {
+		t.Fatalf("expected balance %v, got %v", repo.createdTx.LineItemBalance, repo.updatedBal)
+	}
 	loc := w.Header().Get("Location")
 	if loc != "/line-items/liNested" {
 		t.Fatalf("unexpected redirect location: %s", loc)
