@@ -35,9 +35,14 @@ func TransactionsIndex(w http.ResponseWriter, r *http.Request) {
 			page = p
 		}
 	}
+	// Log entry for request tracing.
+	log.Printf("TransactionsIndex called: method=%s url=%s page=%d", r.Method, r.URL.Path, page)
+
 	// Retrieve transactions.
 	transactions, err := transactionRepo.Index(page)
 	if err != nil {
+		// Log the underlying error with request details for debugging.
+		log.Printf("TransactionsIndex: failed to fetch page %d (url=%s): %v", page, r.URL.String(), err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
