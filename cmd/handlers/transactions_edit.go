@@ -30,6 +30,7 @@ func (s *transactionService) edit(w http.ResponseWriter, r *http.Request) {
 		Category   string
 		AccountID  string
 		LineItemID string
+		PrevURL    string
 	}{
 		ID:         tx.ID,
 		Date:       tx.Date,
@@ -38,6 +39,7 @@ func (s *transactionService) edit(w http.ResponseWriter, r *http.Request) {
 		Category:   tx.Category,
 		AccountID:  tx.AccountID,
 		LineItemID: tx.LineItemID,
+		PrevURL:    r.Referer(),
 	}
 	var body bytes.Buffer
 	if err := s.tmpl.ExecuteTemplate(&body, "transactions_edit.tmpl", data); err != nil {
@@ -141,7 +143,10 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Redirect back.
-	redirect := r.Referer()
+	redirect := r.FormValue("prev_url")
+	if redirect == "" {
+		redirect = r.Referer()
+	}
 	if redirect == "" {
 		redirect = "/"
 	}
