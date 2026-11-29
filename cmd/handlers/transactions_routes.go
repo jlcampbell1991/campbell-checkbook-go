@@ -95,9 +95,11 @@ func (s *transactionService) new(w http.ResponseWriter, r *http.Request) {
 	data := struct {
 		AccountID  string
 		LineItemID string
+		Today      string
 	}{
 		AccountID:  accountID,
 		LineItemID: lineItemID,
+		Today:      time.Now().Format("2006-01-02"),
 	}
 
 	// Render the form into a buffer first.
@@ -135,6 +137,7 @@ func (s *transactionService) create(w http.ResponseWriter, r *http.Request) {
 	category := r.FormValue("category")
 	accountID := r.FormValue("account_id")
 	lineItemID := r.FormValue("line_item_id")
+	reconciled := r.FormValue("reconciled") != ""
 	if dateStr == "" || memo == "" || amtStr == "" {
 		http.Error(w, "missing required fields", http.StatusBadRequest)
 		return
@@ -149,7 +152,7 @@ func (s *transactionService) create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid amount", http.StatusBadRequest)
 		return
 	}
-	tx := domain.Transaction{Date: d, Memo: memo, Amount: amt, Category: category, AccountID: accountID, LineItemID: lineItemID}
+	tx := domain.Transaction{Date: d, Memo: memo, Amount: amt, Category: category, AccountID: accountID, LineItemID: lineItemID, Reconciled: reconciled}
 	if _, err := s.repo.Create(r.Context(), tx); err != nil {
 		log.Printf("create transaction error: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)

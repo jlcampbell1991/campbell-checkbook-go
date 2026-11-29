@@ -17,6 +17,7 @@ import (
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/config"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/db"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+	"time"
 )
 
 func main() {
@@ -77,9 +78,11 @@ func main() {
 		data := struct {
 			AccountID  string
 			LineItemID string
+			Today      string
 		}{
 			AccountID:  accountID,
 			LineItemID: lineItemID,
+			Today:      time.Now().Format("2006-01-02"),
 		}
 
 		// Render form into a buffer.

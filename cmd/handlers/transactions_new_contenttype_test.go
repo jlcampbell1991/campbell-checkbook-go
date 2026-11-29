@@ -37,7 +37,8 @@ func TestTransactionNewContentType(t *testing.T) {
 		data := struct {
 			AccountID  string
 			LineItemID string
-		}{AccountID: accountID, LineItemID: lineItemID}
+			Today      string
+		}{AccountID: accountID, LineItemID: lineItemID, Today: ""}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
 			t.Fatalf("template error: %v", err)
