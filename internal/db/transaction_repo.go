@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -51,6 +52,7 @@ func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
 		if err := rows.Scan(&id, &dateStr, &memo, &amount, &category, &lineItemID, &lineItem, &lineItemBalance, &reconciled, &accountID, &locationID); err != nil {
 			return nil, err
 		}
+		category = strings.ToLower(category)
 		dt, err := parseDate(dateStr)
 		if err != nil {
 			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
@@ -82,6 +84,7 @@ func (r *TransactionRepository) GetAll() ([]domain.Transaction, error) {
 		if err := rows.Scan(&id, &dateStr, &memo, &amount, &category, &lineItemID, &lineItem, &lineItemBalance, &reconciled, &accountID, &locationID); err != nil {
 			return nil, err
 		}
+		category = strings.ToLower(category)
 		dt, err := parseDate(dateStr)
 		if err != nil {
 			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
