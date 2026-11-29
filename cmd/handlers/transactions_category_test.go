@@ -17,7 +17,9 @@ type mockTransactionRepoBalance struct{ balance float64 }
 // helper to provide a constant time for test stability.
 func timeNowCat() time.Time { return time.Date(2023, 1, 2, 0, 0, 0, 0, time.UTC) }
 
-func (m *mockTransactionRepoBalance) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error { return nil }
+func (m *mockTransactionRepoBalance) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
+	return nil
+}
 
 func (m *mockTransactionRepoBalance) Index(page int) ([]domain.Transaction, error) {
 	return []domain.Transaction{{

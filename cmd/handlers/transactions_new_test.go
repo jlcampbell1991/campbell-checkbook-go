@@ -36,7 +36,7 @@ func (m *mockCreateRepo) Show(ctx context.Context, id string) (domain.Transactio
 	return domain.Transaction{}, nil
 }
 func (m *mockCreateRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
-func (m *mockCreateRepo) Delete(ctx context.Context, id string) error { return nil }
+func (m *mockCreateRepo) Delete(ctx context.Context, id string) error             { return nil }
 
 func (m *mockCreateRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
 	m.updateCalled = true

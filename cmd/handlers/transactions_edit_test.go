@@ -14,21 +14,23 @@ import (
 )
 
 type mockEditRepo struct {
-	showCalled               bool
-	showID                   string
-	showTx                   domain.Transaction
-	updateCalled             bool
-	updatedTx                domain.Transaction
-	getLineItemCalled        bool
-	lineItemID               string
-	lineItem                 domain.LineItem
-	updateLineItemBalCalled  bool
-	updatedLineItemID        string
-	updatedLineItemBal       float64
+	showCalled              bool
+	showID                  string
+	showTx                  domain.Transaction
+	updateCalled            bool
+	updatedTx               domain.Transaction
+	getLineItemCalled       bool
+	lineItemID              string
+	lineItem                domain.LineItem
+	updateLineItemBalCalled bool
+	updatedLineItemID       string
+	updatedLineItemBal      float64
 }
 
 func (m *mockEditRepo) Index(page int) ([]domain.Transaction, error) { return nil, nil }
-func (m *mockEditRepo) Create(ctx context.Context, tx domain.Transaction) (string, error) { return "", nil }
+func (m *mockEditRepo) Create(ctx context.Context, tx domain.Transaction) (string, error) {
+	return "", nil
+}
 func (m *mockEditRepo) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
 	m.getLineItemCalled = true
 	m.lineItemID = id
@@ -50,6 +52,8 @@ func (m *mockEditRepo) UpdateLineItemBalance(ctx context.Context, id string, bal
 	m.updatedLineItemBal = bal
 	return nil
 }
+
+func (m *mockEditRepo) Delete(ctx context.Context, id string) error { return nil }
 
 func TestTransactionEditGet(t *testing.T) {
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
