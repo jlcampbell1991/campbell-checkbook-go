@@ -236,3 +236,4 @@ func (s *transactionService) toggleReconciled(w http.ResponseWriter, r *http.Req
 	}
 	http.Redirect(w, r, redirect, http.StatusSeeOther)
 }
+
