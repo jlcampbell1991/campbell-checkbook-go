@@ -16,7 +16,7 @@
         <td class="{{.Category}}">{{Format .Amount}}</td>
         <td><a href="/line-items/{{.LineItemID}}">{{.LineItem}}</a></td>
         <td class="{{IsWithdrawal .LineItemBalance}}">{{Format .LineItemBalance}}</td>
-        <td><a href="/transactions/{{.ID}}/toggle-reconciled?reconciled={{.Reconciled}}">{{.Reconciled}}</a></td>
+        <td><a href="/transactions/{{.ID}}/toggle-reconciled?reconciled={{if .Reconciled}}false{{else}}true{{end}}">{{.Reconciled}}</a></td>
         <td><a href="/line-items/{{.LineItemID}}/transactions/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
 
     </tr>
