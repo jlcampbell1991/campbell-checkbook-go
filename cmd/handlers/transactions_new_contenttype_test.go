@@ -18,6 +18,10 @@ func (m *mockTxnRepo) Index(page int) ([]domain.Transaction, error) { return nil
 func (m *mockTxnRepo) Create(ctx context.Context, tx domain.Transaction) (string, error) {
 	return "id", nil
 }
+func (m *mockTxnRepo) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
+	bal := 10.0
+	return domain.LineItem{ID: id, Name: "TestItem", Balance: &bal}, nil
+}
 
 func TestTransactionNewContentType(t *testing.T) {
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}

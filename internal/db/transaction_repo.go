@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"time"
@@ -124,6 +125,21 @@ func (r *TransactionRepository) Create(ctx context.Context, tx domain.Transactio
 		return "", err
 	}
 	return id, nil
+}
+
+// GetLineItem retrieves a line item by ID.
+func (r *TransactionRepository) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
+	var li domain.LineItem
+	var bal sql.NullFloat64
+	row := r.Pool.QueryRow(ctx, "SELECT name, balance FROM checkbook_line_items WHERE id=$1 AND active=true", id)
+	if err := row.Scan(&li.Name, &bal); err != nil {
+		return domain.LineItem{}, err
+	}
+	if bal.Valid {
+		li.Balance = &bal.Float64
+	}
+	li.ID = id
+	return li, nil
 }
 
 // Show retrieves a transaction by ID.

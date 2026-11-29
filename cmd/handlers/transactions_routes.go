@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+	"strings"
 )
 
 // transactionService holds dependencies for transaction handlers.
@@ -24,6 +25,7 @@ type transactionService struct {
 type TransactionRepo interface {
 	Index(page int) ([]domain.Transaction, error)
 	Create(context.Context, domain.Transaction) (string, error)
+	GetLineItem(context.Context, string) (domain.LineItem, error)
 	// Additional methods can be added as needed.
 }
 
@@ -159,6 +161,24 @@ func (s *transactionService) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tx := domain.Transaction{Date: d, Memo: memo, Amount: amt, Category: category, AccountID: accountID, LineItemID: lineItemID, Reconciled: reconciled}
+	li, err := s.repo.GetLineItem(r.Context(), lineItemID)
+	if err != nil {
+		log.Printf("line item lookup error: %v", err)
+		http.Error(w, "invalid line item", http.StatusBadRequest)
+		return
+	}
+	var current float64
+	if li.Balance != nil {
+		current = *li.Balance
+	}
+	var newBal float64
+	if strings.EqualFold(tx.Category, "deposit") {
+		newBal = current + tx.Amount
+	} else {
+		newBal = current - tx.Amount
+	}
+	tx.LineItem = li.Name
+	tx.LineItemBalance = newBal
 	if _, err := s.repo.Create(r.Context(), tx); err != nil {
 		log.Printf("create transaction error: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
