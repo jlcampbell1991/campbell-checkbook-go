@@ -1,0 +1,84 @@
+package handlers
+
+import (
+    "context"
+    "bytes"
+    "html/template"
+    "net/http"
+    "net/http/httptest"
+    "net/url"
+        "testing"
+    "time"
+
+    "github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+)
+
+type mockCreateRepo struct {
+    createdTx *domain.Transaction
+    createCalled bool
+}
+
+func (m *mockCreateRepo) Index(page int) ([]domain.Transaction, error) { return nil, nil }
+func (m *mockCreateRepo) GetAll() ([]domain.Transaction, error) { return nil, nil }
+func (m *mockCreateRepo) Create(ctx context.Context, tx domain.Transaction) (string, error) {
+    m.createdTx = &tx
+    m.createCalled = true
+    return "new-id", nil
+}
+func (m *mockCreateRepo) Show(ctx context.Context, id string) (domain.Transaction, error) { return domain.Transaction{}, nil }
+func (m *mockCreateRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
+func (m *mockCreateRepo) Delete(ctx context.Context, id string) error { return nil }
+
+func TestTransactionNewForm(t *testing.T) {
+    funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+    tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
+    if err != nil {
+        t.Fatalf("template parse error: %v", err)
+    }
+    router := TransactionRoutes(tmpl, &mockCreateRepo{})
+    // Use chi router directly.
+    r := httptest.NewRecorder()
+    req := httptest.NewRequest(http.MethodGet, "/new", nil)
+    router.ServeHTTP(r, req)
+    if r.Code != http.StatusOK {
+        t.Fatalf("expected 200, got %d", r.Code)
+    }
+    if !bytes.Contains(r.Body.Bytes(), []byte("New Transaction")) {
+        t.Fatalf("response missing form title")
+    }
+}
+
+func TestTransactionCreate(t *testing.T) {
+    funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+    tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
+    if err != nil {
+        t.Fatalf("template parse error: %v", err)
+    }
+    repo := &mockCreateRepo{}
+    router := TransactionRoutes(tmpl, repo)
+    form := url.Values{}
+    form.Set("date", "2023-01-01")
+    form.Set("memo", "Test Memo")
+    form.Set("amount", "12.34")
+    form.Set("category", "Test")
+    form.Set("account_id", "acc1")
+    form.Set("line_item_id", "li1")
+    req := httptest.NewRequest(http.MethodPost, "/", bytes.NewBufferString(form.Encode()))
+    req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+    w := httptest.NewRecorder()
+    router.ServeHTTP(w, req)
+    if w.Code != http.StatusSeeOther {
+        t.Fatalf("expected redirect status, got %d", w.Code)
+    }
+    if !repo.createCalled {
+        t.Fatalf("repo Create not called")
+    }
+    if repo.createdTx == nil || repo.createdTx.Memo != "Test Memo" {
+        t.Fatalf("transaction not passed correctly")
+    }
+    // Verify redirect location contains line item path.
+    loc := w.Header().Get("Location")
+    if loc != "/line-items/li1" {
+        t.Fatalf("unexpected redirect location: %s", loc)
+    }
+}
