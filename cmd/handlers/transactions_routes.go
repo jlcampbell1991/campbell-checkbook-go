@@ -136,7 +136,13 @@ func (s *transactionService) create(w http.ResponseWriter, r *http.Request) {
 	amtStr := r.FormValue("amount")
 	category := r.FormValue("category")
 	accountID := r.FormValue("account_id")
+	if accountID == "" {
+		accountID = chi.URLParam(r, "account_id")
+	}
 	lineItemID := r.FormValue("line_item_id")
+	if lineItemID == "" {
+		lineItemID = chi.URLParam(r, "line_item_id")
+	}
 	reconciled := r.FormValue("reconciled") != ""
 	if dateStr == "" || memo == "" || amtStr == "" {
 		http.Error(w, "missing required fields", http.StatusBadRequest)

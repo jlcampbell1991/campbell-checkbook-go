@@ -106,6 +106,8 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})
+	// Nested POST route for creating transaction associated with line item
+	r.Mount("/accounts/{account_id}/line-items/{line_item_id}/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
