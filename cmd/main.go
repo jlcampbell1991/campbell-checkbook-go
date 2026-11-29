@@ -69,7 +69,23 @@ func main() {
 	r.Mount("/", handlers.NewAccountsHandler(db.NewAccountRepository(pool), tmpl).Router())
 	// Register transactions index route
 	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
-
+	// Nested "new transaction" route used by the UI.
+	r.Get("/accounts/{account_id}/line-items/{line_item_id}/transactions/new", func(w http.ResponseWriter, r *http.Request) {
+		// Replicate the logic of transactionService.new without accessing the unexported type.
+		accountID := chi.URLParam(r, "account_id")
+		lineItemID := chi.URLParam(r, "line_item_id")
+		data := struct {
+			AccountID  string
+			LineItemID string
+		}{
+			AccountID:  accountID,
+			LineItemID: lineItemID,
+		}
+		if err := tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
+			log.Printf("add template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
