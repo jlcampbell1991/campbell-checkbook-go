@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -14,10 +15,46 @@ func NewTransactionRepository(pool *pgxpool.Pool) *TransactionRepository {
 }
 
 // Index returns a slice of transactions for the given page.
-// Pagination is not yet implemented; page is ignored and an empty slice is returned.
+// Pagination uses a fixed page size of 100 rows. Page 0 returns the first 100 rows.
 func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
-	// TODO: implement proper query with LIMIT/OFFSET based on page.
-	return []domain.Transaction{}, nil
+	const query = `
+    SELECT id, date, memo, amount, category, line_item_id, line_item,
+           line_item_balance, reconciled, account_id, location_id
+      FROM checkbook_transactions
+     ORDER BY reconciled, date DESC
+     LIMIT 100 OFFSET $1`
+
+	offset := page * 100
+	rows, err := r.Pool.Query(context.Background(), query, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var txs []domain.Transaction
+	for rows.Next() {
+		var tx domain.Transaction
+		if err := rows.Scan(
+			&tx.ID,
+			&tx.Date,
+			&tx.Memo,
+			&tx.Amount,
+			&tx.Category,
+			&tx.LineItemID,
+			&tx.LineItem,
+			&tx.LineItemBalance,
+			&tx.Reconciled,
+			&tx.AccountID,
+			&tx.LocationID,
+		); err != nil {
+			return nil, err
+		}
+		txs = append(txs, tx)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return txs, nil
 }
 
 // GetAll returns all transactions for CSV download (stub).
