@@ -38,6 +38,7 @@ func TransactionsIndex(w http.ResponseWriter, r *http.Request) {
 	// Retrieve transactions.
 	transactions, err := transactionRepo.Index(page)
 	if err != nil {
+		log.Printf("transaction repository error (page=%d): %v", page, err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}

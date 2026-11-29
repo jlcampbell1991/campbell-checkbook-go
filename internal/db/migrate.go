@@ -10,6 +10,8 @@ import (
 )
 
 // RunMigrations applies all up migrations located in internal/db/migrations to the given DSN.
+// NOTE: Ensure that migration files create the necessary database schema (tables, indexes, etc.) before the application starts.
+
 func RunMigrations(dsn string) {
 	migrationsDir, err := filepath.Abs("internal/db/migrations")
 	if err != nil {
