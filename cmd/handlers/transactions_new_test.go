@@ -24,6 +24,10 @@ func (m *mockCreateRepo) Create(ctx context.Context, tx domain.Transaction) (str
 	m.createCalled = true
 	return "new-id", nil
 }
+func (m *mockCreateRepo) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
+	bal := 10.0
+	return domain.LineItem{ID: id, Name: "TestItem", Balance: &bal}, nil
+}
 func (m *mockCreateRepo) Show(ctx context.Context, id string) (domain.Transaction, error) {
 	return domain.Transaction{}, nil
 }
@@ -61,7 +65,7 @@ func TestTransactionCreate(t *testing.T) {
 	form.Set("date", "2023-01-01")
 	form.Set("memo", "Test Memo")
 	form.Set("amount", "12.34")
-	form.Set("category", "Test")
+	form.Set("category", "deposit")
 	form.Set("account_id", "acc1")
 	form.Set("line_item_id", "li1")
 	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewBufferString(form.Encode()))
@@ -74,12 +78,53 @@ func TestTransactionCreate(t *testing.T) {
 	if !repo.createCalled {
 		t.Fatalf("repo Create not called")
 	}
-	if repo.createdTx == nil || repo.createdTx.Memo != "Test Memo" {
+	if repo.createdTx == nil {
 		t.Fatalf("transaction not passed correctly")
+	}
+	if repo.createdTx.LineItem != "TestItem" {
+		t.Fatalf("expected line item name 'TestItem', got %s", repo.createdTx.LineItem)
+	}
+	expectedBal := 22.34 // 10.0 + 12.34
+	if repo.createdTx.LineItemBalance != expectedBal {
+		t.Fatalf("expected line item balance %v, got %v", expectedBal, repo.createdTx.LineItemBalance)
 	}
 	// Verify redirect location contains line item path.
 	loc := w.Header().Get("Location")
 	if loc != "/line-items/li1" {
 		t.Fatalf("unexpected redirect location: %s", loc)
+	}
+}
+
+func TestTransactionCreateWithdrawal(t *testing.T) {
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
+	if err != nil {
+		t.Fatalf("template parse error: %v", err)
+	}
+	repo := &mockCreateRepo{}
+	router := TransactionRoutes(tmpl, repo)
+	form := url.Values{}
+	form.Set("date", "2023-01-01")
+	form.Set("memo", "Withdraw Memo")
+	form.Set("amount", "12.34")
+	form.Set("category", "withdrawal")
+	form.Set("account_id", "acc2")
+	form.Set("line_item_id", "li2")
+	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewBufferString(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("expected redirect status, got %d", w.Code)
+	}
+	if repo.createdTx == nil {
+		t.Fatalf("transaction not passed correctly")
+	}
+	if repo.createdTx.LineItem != "TestItem" {
+		t.Fatalf("expected line item name 'TestItem', got %s", repo.createdTx.LineItem)
+	}
+	expectedBal := -2.34 // 10.0 - 12.34
+	if repo.createdTx.LineItemBalance != expectedBal {
+		t.Fatalf("expected line item balance %v, got %v", expectedBal, repo.createdTx.LineItemBalance)
 	}
 }

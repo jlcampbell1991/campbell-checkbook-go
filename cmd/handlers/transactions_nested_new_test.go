@@ -24,6 +24,10 @@ func (m *mockNestedRepo) Create(ctx context.Context, tx domain.Transaction) (str
 	m.createCalled = true
 	return "new-id", nil
 }
+func (m *mockNestedRepo) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
+	bal := 10.0
+	return domain.LineItem{ID: id, Name: "TestItem", Balance: &bal}, nil
+}
 func (m *mockNestedRepo) Show(ctx context.Context, id string) (domain.Transaction, error) {
 	return domain.Transaction{}, nil
 }
