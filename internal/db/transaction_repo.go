@@ -11,8 +11,6 @@ import (
 )
 
 type TransactionRepository struct {
-    Pool *pgxpool.Pool
-}
 	Pool *pgxpool.Pool
 }
 
