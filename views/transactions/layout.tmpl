@@ -13,9 +13,9 @@
     <tr class="reconciled-{{.Reconciled}}">
         <td>{{.Date.Format "01-02-2006"}}</td>
         <td><a href="/transactions/{{.ID}}/edit">{{.Memo}}</a></td>
-        <td class="{{IsWithdrawal .Amount}}">{{Format .Amount}}</td>
+        <td class="{{.Category}}">{{Format .Amount}}</td>
         <td><a href="/line-items/{{.LineItemID}}">{{.LineItem}}</a></td>
-        <td class="{{IsWithdrawal .LineItemBalance}}">{{Format .LineItemBalance}}</td>
+        <td class="{{.Category}}">{{Format .LineItemBalance}}</td>
         <td><a href="/transactions/{{.ID}}/toggle-reconciled?reconciled={{.Reconciled}}">{{.Reconciled}}</a></td>
         <td><a href="/line-items/{{.LineItemID}}/transactions/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
         {{if ne .AccountID .LocationID}}
