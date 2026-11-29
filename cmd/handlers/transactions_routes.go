@@ -99,9 +99,25 @@ func (s *transactionService) new(w http.ResponseWriter, r *http.Request) {
 		AccountID:  accountID,
 		LineItemID: lineItemID,
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := s.tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
+
+	// Render the form into a buffer first.
+	var body bytes.Buffer
+	if err := s.tmpl.ExecuteTemplate(&body, "transactions_add.tmpl", data); err != nil {
 		log.Printf("add template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	pageData := struct {
+		Title string
+		Body  template.HTML
+	}{
+		Title: "New Transaction",
+		Body:  template.HTML(body.String()),
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tmpl.ExecuteTemplate(w, "application.tmpl", pageData); err != nil {
+		log.Printf("layout template error: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }

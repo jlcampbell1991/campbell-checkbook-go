@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"html/template"
 	"log"
@@ -71,7 +72,6 @@ func main() {
 	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
 	// Nested "new transaction" route used by the UI.
 	r.Get("/accounts/{account_id}/line-items/{line_item_id}/transactions/new", func(w http.ResponseWriter, r *http.Request) {
-		// Replicate the logic of transactionService.new without accessing the unexported type.
 		accountID := chi.URLParam(r, "account_id")
 		lineItemID := chi.URLParam(r, "line_item_id")
 		data := struct {
@@ -81,9 +81,25 @@ func main() {
 			AccountID:  accountID,
 			LineItemID: lineItemID,
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
+
+		// Render form into a buffer.
+		var body bytes.Buffer
+		if err := tmpl.ExecuteTemplate(&body, "transactions_add.tmpl", data); err != nil {
 			log.Printf("add template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		pageData := struct {
+			Title string
+			Body  template.HTML
+		}{
+			Title: "New Transaction",
+			Body:  template.HTML(body.String()),
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := tmpl.ExecuteTemplate(w, "application.tmpl", pageData); err != nil {
+			log.Printf("layout template error: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})
