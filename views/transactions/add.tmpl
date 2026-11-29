@@ -1,6 +1,5 @@
 {{define "transactions_add.tmpl"}}
-{{template "application.tmpl" .}}
-{{define "content"}}
+
 <h2>New Transaction</h2>
 <form method="POST" action="/transactions">
     <label>Date: <input type="date" name="date" required></label><br>
@@ -11,5 +10,4 @@
     <input type="hidden" name="line_item_id" value="{{.LineItemID}}">
     <button type="submit">Create</button>
 </form>
-{{end}}
 {{end}}
