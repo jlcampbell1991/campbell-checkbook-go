@@ -23,6 +23,16 @@ func (m *mockTxnRepo) GetLineItem(ctx context.Context, id string) (domain.LineIt
 	return domain.LineItem{ID: id, Name: "TestItem", Balance: &bal}, nil
 }
 
+func (m *mockTxnRepo) Show(ctx context.Context, id string) (domain.Transaction, error) {
+	// Return a minimal transaction for testing purposes.
+	return domain.Transaction{ID: id, Reconciled: false}, nil
+}
+
+func (m *mockTxnRepo) Update(ctx context.Context, tx domain.Transaction) error {
+	// No-op for test.
+	return nil
+}
+
 func TestTransactionNewContentType(t *testing.T) {
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")

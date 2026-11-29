@@ -26,6 +26,8 @@ type TransactionRepo interface {
 	Index(page int) ([]domain.Transaction, error)
 	Create(context.Context, domain.Transaction) (string, error)
 	GetLineItem(context.Context, string) (domain.LineItem, error)
+	Show(context.Context, string) (domain.Transaction, error)
+	Update(context.Context, domain.Transaction) error
 	// Additional methods can be added as needed.
 }
 
@@ -35,6 +37,7 @@ func TransactionRoutes(t *template.Template, repo TransactionRepo) chi.Router {
 	r.Get("/", s.index)   // list transactions (reuse existing logic)
 	r.Get("/new", s.new)  // render form to create a transaction
 	r.Post("/", s.create) // handle form submission
+	r.Put("/{id}/toggle-reconciled", s.toggleReconciled) // toggle reconciled status
 	// Additional routes (edit, delete, etc.) can be added here.
 	return r
 }
@@ -188,6 +191,40 @@ func (s *transactionService) create(w http.ResponseWriter, r *http.Request) {
 	redirect := "/"
 	if lineItemID != "" {
 		redirect = fmt.Sprintf("/line-items/%s", lineItemID)
+	}
+	http.Redirect(w, r, redirect, http.StatusSeeOther)
+}
+
+// toggleReconciled updates the reconciled flag for a transaction and redirects back.
+func (s *transactionService) toggleReconciled(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	reconStr := r.URL.Query().Get("reconciled")
+	if reconStr == "" {
+		http.Error(w, "missing reconciled query param", http.StatusBadRequest)
+		return
+	}
+	reconciled, err := strconv.ParseBool(reconStr)
+	if err != nil {
+		http.Error(w, "invalid reconciled value", http.StatusBadRequest)
+		return
+	}
+	// Retrieve existing transaction.
+	tx, err := s.repo.Show(r.Context(), id)
+	if err != nil {
+		log.Printf("show transaction error: %v", err)
+		http.Error(w, "transaction not found", http.StatusNotFound)
+		return
+	}
+	tx.Reconciled = reconciled
+	if err := s.repo.Update(r.Context(), tx); err != nil {
+		log.Printf("update transaction error: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	// Redirect back to referer or home.
+	redirect := r.Referer()
+	if redirect == "" {
+		redirect = "/"
 	}
 	http.Redirect(w, r, redirect, http.StatusSeeOther)
 }
