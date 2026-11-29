@@ -103,6 +103,8 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid amount", http.StatusBadRequest)
 		return
 	}
+	// Capture original amount before overwriting.
+	originalAmt := tx.Amount
 	// Update transaction fields.
 	tx.Date = d
 	tx.Memo = memo
@@ -111,8 +113,9 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 	tx.AccountID = accountID
 	tx.LineItemID = lineItemID
 	tx.Reconciled = reconciled
-
-	// Recalculate line item balance.
+	// Compute difference.
+	diff := amt - originalAmt
+	// Recalculate line item balance using difference.
 	li, err := s.repo.GetLineItem(r.Context(), lineItemID)
 	if err != nil {
 		log.Printf("line item lookup error: %v", err)
@@ -125,9 +128,9 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 	}
 	var newBal float64
 	if strings.EqualFold(tx.Category, "deposit") {
-		newBal = current + tx.Amount
+		newBal = current + diff
 	} else {
-		newBal = current - tx.Amount
+		newBal = current - diff
 	}
 	tx.LineItem = li.Name
 	tx.LineItemBalance = newBal

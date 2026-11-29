@@ -107,7 +107,7 @@ func TestTransactionEditPost(t *testing.T) {
 	if repo.updatedTx.Memo != "New Memo" || repo.updatedTx.Amount != 10.0 || repo.updatedTx.Category != "deposit" {
 		t.Fatalf("transaction not updated correctly: %+v", repo.updatedTx)
 	}
-	expectedBal := 30.0 // original 20 + 10 deposit
+	expectedBal := 25.0 // original 20 + (10 - 5) deposit
 	if repo.updatedTx.LineItemBalance != expectedBal {
 		t.Fatalf("expected line item balance %v, got %v", expectedBal, repo.updatedTx.LineItemBalance)
 	}
