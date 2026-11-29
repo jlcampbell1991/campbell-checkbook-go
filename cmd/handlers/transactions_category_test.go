@@ -10,37 +10,38 @@ import (
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
-type mockTransactionRepoCategory struct{ category string }
+type mockTransactionRepoBalance struct{ balance float64 }
 
-func (m *mockTransactionRepoCategory) Index(page int) ([]domain.Transaction, error) {
+func (m *mockTransactionRepoBalance) Index(page int) ([]domain.Transaction, error) {
 	return []domain.Transaction{{
 		ID:              "tx1",
 		Date:            timeNow(),
 		Memo:            "Memo",
 		Amount:          10,
-		Category:        m.category,
+		Category:        "ignore",
 		LineItemID:      "li1",
 		LineItem:        "Item",
-		LineItemBalance: 10,
+		LineItemBalance: m.balance,
 		Reconciled:      false,
 		AccountID:       "a",
 		LocationID:      "l",
 	}}, nil
 }
 
-func TestTransactionsIndexCategoryClass(t *testing.T) {
+func TestTransactionsIndexBalanceClass(t *testing.T) {
 	cases := []struct {
 		name     string
-		category string
+		balance  float64
 		expected string
 	}{
-		{"withdrawal", "withdrawal", "withdrawal"},
-		{"deposit", "deposit", "deposit"},
+		{"withdrawal", -5.0, "withdrawal"},
+		{"depositZero", 0.0, "deposit"},
+		{"depositPositive", 12.34, "deposit"},
 	}
 	for _, c := range cases {
 		c := c // capture range variable
 		t.Run(c.name, func(t *testing.T) {
-			mockRepo := &mockTransactionRepoCategory{category: c.category}
+			mockRepo := &mockTransactionRepoBalance{balance: c.balance}
 			funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
 			tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
 			if err != nil {
