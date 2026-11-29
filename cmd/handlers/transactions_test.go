@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,8 @@ import (
 )
 
 type mockTransactionRepo struct{}
+
+func (m *mockTransactionRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error { return nil }
 
 func (m *mockTransactionRepo) Index(page int) ([]domain.Transaction, error) {
 	// Return a single transaction with known values.
