@@ -79,9 +79,13 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 	amtStr := r.FormValue("amount")
 	category := r.FormValue("category")
 	accountID := r.FormValue("account_id")
-	if accountID == "" { accountID = tx.AccountID }
+	if accountID == "" {
+		accountID = tx.AccountID
+	}
 	lineItemID := r.FormValue("line_item_id")
-	if lineItemID == "" { lineItemID = tx.LineItemID }
+	if lineItemID == "" {
+		lineItemID = tx.LineItemID
+	}
 	reconciled := r.FormValue("reconciled") != ""
 	if dateStr == "" || memo == "" || amtStr == "" {
 		http.Error(w, "missing required fields", http.StatusBadRequest)
@@ -114,7 +118,9 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var current float64
-	if li.Balance != nil { current = *li.Balance }
+	if li.Balance != nil {
+		current = *li.Balance
+	}
 	var newBal float64
 	if strings.EqualFold(tx.Category, "deposit") {
 		newBal = current + tx.Amount
@@ -136,6 +142,8 @@ func (s *transactionService) update(w http.ResponseWriter, r *http.Request) {
 	}
 	// Redirect back.
 	redirect := r.Referer()
-	if redirect == "" { redirect = "/" }
+	if redirect == "" {
+		redirect = "/"
+	}
 	http.Redirect(w, r, redirect, http.StatusSeeOther)
 }

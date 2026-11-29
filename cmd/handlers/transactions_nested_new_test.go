@@ -33,8 +33,10 @@ func (m *mockNestedRepo) Show(ctx context.Context, id string) (domain.Transactio
 }
 func (m *mockNestedRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
 
-func (m *mockNestedRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error { return nil }
-func (m *mockNestedRepo) Delete(ctx context.Context, id string) error             { return nil }
+func (m *mockNestedRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
+	return nil
+}
+func (m *mockNestedRepo) Delete(ctx context.Context, id string) error { return nil }
 
 func TestNestedTransactionNewForm(t *testing.T) {
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}

@@ -28,8 +28,9 @@ type TransactionRepo interface {
 	GetLineItem(context.Context, string) (domain.LineItem, error)
 	Show(context.Context, string) (domain.Transaction, error)
 	Update(context.Context, domain.Transaction) error
-	// Additional methods can be added as needed.
 	UpdateLineItemBalance(context.Context, string, float64) error
+	// NEW: delete a transaction by ID
+	Delete(context.Context, string) error
 }
 
 func TransactionRoutes(t *template.Template, repo TransactionRepo) chi.Router {
@@ -39,9 +40,9 @@ func TransactionRoutes(t *template.Template, repo TransactionRepo) chi.Router {
 	r.Get("/new", s.new)                                 // render form to create a transaction
 	r.Post("/", s.create)                                // handle form submission
 	r.Get("/{id}/toggle-reconciled", s.toggleReconciled) // toggle reconciled status (now GET)
-	// Additional routes (edit, delete, etc.) can be added here.
-	r.Get("/{id}/edit", s.edit)                                 // render edit form
-	r.Post("/{id}/edit", s.update)                               // handle edit submission
+	r.Get("/{id}/edit", s.edit)                          // render edit form
+	r.Get("/{id}/delete", s.delete)                      // delete transaction
+	r.Post("/{id}/edit", s.update)                       // handle edit submission
 	return r
 }
 
@@ -237,3 +238,56 @@ func (s *transactionService) toggleReconciled(w http.ResponseWriter, r *http.Req
 	http.Redirect(w, r, redirect, http.StatusSeeOther)
 }
 
+// delete removes a transaction and updates the associated line‑item balance.
+func (s *transactionService) delete(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	// Load the transaction to be deleted.
+	tx, err := s.repo.Show(r.Context(), id)
+	if err != nil {
+		log.Printf("show transaction error (delete): %v", err)
+		http.Error(w, "transaction not found", http.StatusNotFound)
+		return
+	}
+
+	// Load the associated line item.
+	li, err := s.repo.GetLineItem(r.Context(), tx.LineItemID)
+	if err != nil {
+		log.Printf("line item lookup error (delete): %v", err)
+		http.Error(w, "invalid line item", http.StatusBadRequest)
+		return
+	}
+	var current float64
+	if li.Balance != nil {
+		current = *li.Balance
+	}
+
+	// Compute the new balance – inverse of creation logic.
+	var newBal float64
+	if strings.EqualFold(tx.Category, "deposit") {
+		newBal = current - tx.Amount
+	} else {
+		newBal = current + tx.Amount
+	}
+
+	// Persist the updated balance.
+	if err := s.repo.UpdateLineItemBalance(r.Context(), tx.LineItemID, newBal); err != nil {
+		log.Printf("update line item balance error (delete): %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	// Delete the transaction.
+	if err := s.repo.Delete(r.Context(), id); err != nil {
+		log.Printf("delete transaction error: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	// Redirect back to the line‑item view (or home).
+	redirect := "/"
+	if tx.LineItemID != "" {
+		redirect = fmt.Sprintf("/line-items/%s", tx.LineItemID)
+	}
+	http.Redirect(w, r, redirect, http.StatusSeeOther)
+}
