@@ -29,6 +29,7 @@ type TransactionRepo interface {
 	Show(context.Context, string) (domain.Transaction, error)
 	Update(context.Context, domain.Transaction) error
 	// Additional methods can be added as needed.
+	UpdateLineItemBalance(context.Context, string, float64) error
 }
 
 func TransactionRoutes(t *template.Template, repo TransactionRepo) chi.Router {
@@ -182,6 +183,11 @@ func (s *transactionService) create(w http.ResponseWriter, r *http.Request) {
 	}
 	tx.LineItem = li.Name
 	tx.LineItemBalance = newBal
+	if err := s.repo.UpdateLineItemBalance(r.Context(), lineItemID, newBal); err != nil {
+		log.Printf("update line item balance error: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 	if _, err := s.repo.Create(r.Context(), tx); err != nil {
 		log.Printf("create transaction error: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
