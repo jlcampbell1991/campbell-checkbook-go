@@ -47,7 +47,8 @@ func TestNestedTransactionNewForm(t *testing.T) {
 		data := struct {
 			AccountID  string
 			LineItemID string
-		}{AccountID: accountID, LineItemID: lineItemID}
+			Today      string
+		}{AccountID: accountID, LineItemID: lineItemID, Today: ""}
 		if err := tmpl.ExecuteTemplate(w, "transactions_add.tmpl", data); err != nil {
 			t.Fatalf("template error: %v", err)
 		}
