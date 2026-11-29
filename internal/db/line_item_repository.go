@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -14,17 +15,97 @@ func NewLineItemRepository(pool *pgxpool.Pool) *LineItemRepository {
 	return &LineItemRepository{Pool: pool}
 }
 
-// Show returns a line item by ID. Stub implementation returns empty struct.
+// Show returns a line item by ID.
 func (r *LineItemRepository) Show(ctx context.Context, id string) (domain.LineItem, error) {
-	return domain.LineItem{}, nil
+	const query = `
+SELECT items.name,
+       (SELECT SUM(deps.amount)
+          FROM checkbook_pay_day_deposits deps
+          LEFT JOIN checkbook_pay_days pd ON deps.pay_day_id = pd.id
+         WHERE deps.line_item_id = items.id AND pd.active = true) AS budget,
+       items.balance,
+       items.active,
+       items.account_id,
+       items.id
+  FROM checkbook_line_items items
+ WHERE items.id = $1`
+
+	row := r.Pool.QueryRow(ctx, query, id)
+	var li domain.LineItem
+	var bal sql.NullFloat64
+	var bud sql.NullFloat64
+	var name, acctID, itemID string
+	var active bool
+	if err := row.Scan(&name, &bud, &bal, &active, &acctID, &itemID); err != nil {
+		return domain.LineItem{}, err
+	}
+	li.ID = itemID
+	li.Name = name
+	li.AccountID = acctID
+	li.Active = active
+	if bal.Valid {
+		li.Balance = &bal.Float64
+	}
+	if bud.Valid {
+		li.Budget = &bud.Float64
+	}
+	return li, nil
 }
 
-// GetTransactions returns a slice of transactions for the line item and page. Stub returns empty slice.
+// GetTransactions returns a slice of transactions for the line item and page.
 func (r *LineItemRepository) GetTransactions(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error) {
-	return []domain.Transaction{}, nil
+	const query = `
+SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id
+  FROM checkbook_transactions
+ WHERE line_item_id = $1
+ ORDER BY reconciled, date DESC
+ LIMIT 100 OFFSET $2`
+
+	rows, err := r.Pool.Query(ctx, query, lineItemID, page*100)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var txs []domain.Transaction
+	for rows.Next() {
+		var tx domain.Transaction
+		if err := rows.Scan(&tx.ID, &tx.Date, &tx.Memo, &tx.Amount, &tx.Category,
+			&tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
+			return nil, err
+		}
+		txs = append(txs, tx)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return txs, nil
 }
 
-// GetPayDayDeposits returns a slice of pay day deposits for the line item. Stub returns empty slice.
+// GetPayDayDeposits returns a slice of pay day deposits for the line item.
 func (r *LineItemRepository) GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error) {
-	return []domain.PayDayDeposit{}, nil
+	const query = `
+SELECT id, line_item_id, amount, date
+  FROM checkbook_pay_day_deposits
+ WHERE line_item_id = $1
+ ORDER BY date DESC`
+
+	rows, err := r.Pool.Query(ctx, query, lineItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var deps []domain.PayDayDeposit
+	for rows.Next() {
+		var d domain.PayDayDeposit
+		if err := rows.Scan(&d.ID, &d.LineItemID, &d.Amount, &d.Date); err != nil {
+			return nil, err
+		}
+		deps = append(deps, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return deps, nil
 }
