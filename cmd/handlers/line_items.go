@@ -80,17 +80,17 @@ func showLineItem(w http.ResponseWriter, r *http.Request, tmpl *template.Templat
 
 // deleteTransaction handles deletion of a transaction belonging to a line item.
 func deleteTransaction(w http.ResponseWriter, r *http.Request, repo *db.LineItemRepository) {
-    ctx := r.Context()
-    lineItemID := chi.URLParam(r, "id")
-    txID := chi.URLParam(r, "txID")
-    if lineItemID == "" || txID == "" {
-        http.Error(w, "missing identifiers", http.StatusBadRequest)
-        return
-    }
-    if err := repo.DeleteTransaction(ctx, lineItemID, txID); err != nil {
-        log.Printf("failed to delete transaction %s for line item %s: %v", txID, lineItemID, err)
-        http.Error(w, "failed to delete transaction", http.StatusInternalServerError)
-        return
-    }
-    http.Redirect(w, r, fmt.Sprintf("/line-items/%s", lineItemID), http.StatusSeeOther)
+	ctx := r.Context()
+	lineItemID := chi.URLParam(r, "id")
+	txID := chi.URLParam(r, "txID")
+	if lineItemID == "" || txID == "" {
+		http.Error(w, "missing identifiers", http.StatusBadRequest)
+		return
+	}
+	if err := repo.DeleteTransaction(ctx, lineItemID, txID); err != nil {
+		log.Printf("failed to delete transaction %s for line item %s: %v", txID, lineItemID, err)
+		http.Error(w, "failed to delete transaction", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, fmt.Sprintf("/line-items/%s", lineItemID), http.StatusSeeOther)
 }

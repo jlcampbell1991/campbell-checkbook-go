@@ -3,11 +3,11 @@ package handlers
 import (
 	"bytes"
 	"fmt"
+	"github.com/go-chi/chi/v5"
 	"html/template"
 	"log"
 	"net/http"
 	"strconv"
-	"github.com/go-chi/chi/v5"
 
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )

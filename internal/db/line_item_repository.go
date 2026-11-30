@@ -8,14 +8,14 @@ import (
 )
 
 type LineItemRepository struct {
-    // embed TransactionRepository for transaction operations
-    txRepo *TransactionRepository
+	// embed TransactionRepository for transaction operations
+	txRepo *TransactionRepository
 
 	Pool *pgxpool.Pool
 }
 
 func NewLineItemRepository(pool *pgxpool.Pool) *LineItemRepository {
-    return &LineItemRepository{Pool: pool, txRepo: NewTransactionRepository(pool)}
+	return &LineItemRepository{Pool: pool, txRepo: NewTransactionRepository(pool)}
 }
 
 // Show returns a line item by ID.
@@ -115,6 +115,6 @@ SELECT id, line_item_id, amount, date
 
 // DeleteTransaction removes a transaction belonging to this line item.
 func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
-    // Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.
-    return r.txRepo.Delete(ctx, txID)
+	// Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.
+	return r.txRepo.Delete(ctx, txID)
 }
