@@ -54,7 +54,10 @@ func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
 			return nil, err
 		}
 		if dateStr != "" {
-			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
+			// Try RFC3339 first (e.g., "2026-11-29T00:00:00Z"), then fallback to simple date format.
+			if parsed, err := time.Parse(time.RFC3339, dateStr); err == nil {
+				tx.Date = parsed
+			} else if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
 				tx.Date = parsed
 			} else {
 				return nil, fmt.Errorf("failed to parse transaction date %q: %w", dateStr, err)
