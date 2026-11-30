@@ -54,14 +54,16 @@ func main() {
 	// Initialize transaction service routes
 	handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)) // ensure stub repo used
 
+	// Initialize router
+	r := chi.NewRouter()
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+
 	// Initialize line items handler and mount routes
 	lineItemRepo := db.NewLineItemRepository(pool)
 	r.Mount("/line-items", handlers.LineItemRoutes(tmpl, lineItemRepo))
 
 	config.Load()
-	r := chi.NewRouter()
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
 
 	// Serve static assets (CSS and JS)
 	// Stylesheets are served from static/stylesheets
