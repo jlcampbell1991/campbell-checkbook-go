@@ -57,14 +57,14 @@ SELECT items.name,
 
 // GetTransactions returns a slice of transactions for the line item and page.
 func (r *LineItemRepository) GetTransactions(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error) {
-	const query = `
+	const primaryQuery = `
 SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id
   FROM checkbook_transactions
  WHERE line_item_id = $1
  ORDER BY reconciled, date DESC
  LIMIT 100 OFFSET $2`
 
-	rows, err := r.Pool.Query(ctx, query, lineItemID, page*100)
+	rows, err := r.Pool.Query(ctx, primaryQuery, lineItemID, page*100)
 	if err != nil {
 		return nil, err
 	}
@@ -81,6 +81,36 @@ SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_bala
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	// If no transactions found, attempt fallback using line_item name.
+	if len(txs) == 0 {
+		// Retrieve line item name.
+		var name string
+		if err := r.Pool.QueryRow(ctx, "SELECT name FROM checkbook_line_items WHERE id=$1", lineItemID).Scan(&name); err != nil {
+			return nil, err
+		}
+		fallbackQuery := `
+SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id
+  FROM checkbook_transactions
+ WHERE line_item = $1
+ ORDER BY reconciled, date DESC
+ LIMIT 100 OFFSET $2`
+		fbRows, err := r.Pool.Query(ctx, fallbackQuery, name, page*100)
+		if err != nil {
+			return nil, err
+		}
+		defer fbRows.Close()
+		for fbRows.Next() {
+			var tx domain.Transaction
+			if err := fbRows.Scan(&tx.ID, &tx.Date, &tx.Memo, &tx.Amount, &tx.Category,
+				&tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
+				return nil, err
+			}
+			txs = append(txs, tx)
+		}
+		if err := fbRows.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return txs, nil
 }
