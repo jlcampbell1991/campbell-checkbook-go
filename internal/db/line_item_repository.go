@@ -16,7 +16,6 @@ type LineItemRepository struct {
 
 func NewLineItemRepository(pool *pgxpool.Pool) *LineItemRepository {
     return &LineItemRepository{Pool: pool, txRepo: NewTransactionRepository(pool)}
-	return &LineItemRepository{Pool: pool}
 }
 
 // Show returns a line item by ID.

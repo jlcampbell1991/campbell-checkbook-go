@@ -74,6 +74,7 @@ func main() {
 	r.Mount("/", handlers.NewAccountsHandler(db.NewAccountRepository(pool), tmpl).Router())
 	// Register transactions index route
 	r.Get("/transactions", handlers.TransactionsIndex)
+	r.Get("/transactions/{id}/toggle-reconciled", handlers.TransactionsToggleReconciled)
 
 	port := os.Getenv("PORT")
 	if port == "" {

@@ -83,3 +83,12 @@ func (r *TransactionRepository) DeleteTransaction(ctx context.Context, lineItemI
 	_, err := r.Pool.Exec(ctx, query, txID, lineItemID)
 	return err
 }
+
+// ToggleReconciled updates the reconciled flag for a transaction to the opposite of the provided value.
+func (r *TransactionRepository) ToggleReconciled(id string, reconciled bool) error {
+	// Set to the opposite value.
+	newVal := !reconciled
+	const query = `UPDATE checkbook_transactions SET reconciled = $1 WHERE id = $2`
+	_, err := r.Pool.Exec(context.Background(), query, newVal, id)
+	return err
+}

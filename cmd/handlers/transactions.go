@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"github.com/go-chi/chi/v5"
 
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -14,6 +15,7 @@ import (
 var (
 	transactionRepo interface {
 		Index(page int) ([]domain.Transaction, error)
+		ToggleReconciled(id string, reconciled bool) error
 	}
 	tmpl *template.Template
 )
@@ -21,6 +23,7 @@ var (
 // InitTransactions initializes the transaction handler with its dependencies.
 func InitTransactions(repo interface {
 	Index(page int) ([]domain.Transaction, error)
+	ToggleReconciled(id string, reconciled bool) error
 }, t *template.Template) {
 	transactionRepo = repo
 	tmpl = t
@@ -70,4 +73,34 @@ func TransactionsIndex(w http.ResponseWriter, r *http.Request) {
 		log.Printf("template error: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
+}
+
+// TransactionsToggleReconciled handles toggling the reconciled flag of a transaction.
+func TransactionsToggleReconciled(w http.ResponseWriter, r *http.Request) {
+	// Extract transaction ID from URL path.
+	id := chi.URLParam(r, "id")
+	if id == "" {
+		http.Error(w, "missing transaction id", http.StatusBadRequest)
+		return
+	}
+	// Parse reconciled query param (current value).
+	reconciledStr := r.URL.Query().Get("reconciled")
+	reconciled := false
+	if reconciledStr != "" {
+		if val, err := strconv.ParseBool(reconciledStr); err == nil {
+			reconciled = val
+		}
+	}
+	// Update to opposite value.
+	if err := transactionRepo.ToggleReconciled(id, reconciled); err != nil {
+		log.Printf("failed to toggle reconciled for %s: %v", id, err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	// Redirect back to referer or transactions list.
+	ref := r.Referer()
+	if ref == "" {
+		ref = "/transactions"
+	}
+	http.Redirect(w, r, ref, http.StatusSeeOther)
 }

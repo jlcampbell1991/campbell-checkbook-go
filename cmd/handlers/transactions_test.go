@@ -13,6 +13,8 @@ import (
 
 type mockTransactionRepo struct{}
 
+func (m *mockTransactionRepo) ToggleReconciled(id string, reconciled bool) error { return nil }
+
 func (m *mockTransactionRepo) Index(page int) ([]domain.Transaction, error) {
 	// Return a single transaction with known values.
 	t := domain.Transaction{
