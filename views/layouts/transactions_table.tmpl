@@ -18,9 +18,7 @@
         <td class="{{if lt .LineItemBalance 0.0}}withdrawal{{end}}">{{Number .LineItemBalance}}</td>
         <td><a href="/transactions/{{.ID}}/toggle-reconciled?reconciled={{.Reconciled}}">{{.Reconciled}}</a></td>
         <td><a href="/line-items/{{.LineItemID}}/transactions/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
-        {{if ne .AccountID .LocationID}}
-        <td><a href="/transactions/{{.ID}}/relocate">Relocate</a></td>
-        {{end}}
+
     </tr>
     {{end}}
 </table>
