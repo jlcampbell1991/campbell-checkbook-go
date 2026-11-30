@@ -21,6 +21,8 @@ func (m *mockTransactionRepoBalance) UpdateLineItemBalance(ctx context.Context, 
 	return nil
 }
 
+func (m *mockTransactionRepoBalance) ToggleReconciled(id string, reconciled bool) error { return nil }
+
 func (m *mockTransactionRepoBalance) Index(page int) ([]domain.Transaction, error) {
 	return []domain.Transaction{{
 		ID:              "tx1",
@@ -51,7 +53,7 @@ func TestTransactionsIndexBalanceClass(t *testing.T) {
 		c := c // capture range variable
 		t.Run(c.name, func(t *testing.T) {
 			mockRepo := &mockTransactionRepoBalance{balance: c.balance}
-			funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+			funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower, "DateFormat": domain.DateFormat, "Number": domain.Number}
 			tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
 			if err != nil {
 				t.Fatalf("failed to parse templates: %v", err)

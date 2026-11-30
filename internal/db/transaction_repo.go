@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -105,8 +104,8 @@ func (r *TransactionRepository) Create(ctx context.Context, tx domain.Transactio
 	id := uuid.New().String()
 	now := time.Now().Format(time.RFC3339)
 	_, err := r.Pool.Exec(ctx, `INSERT INTO checkbook_transactions 
-		(memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, id, created_at, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        (memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, id, created_at, updated_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
 		tx.Memo,
 		tx.Amount,
 		tx.Date.Format(time.RFC3339),
@@ -148,50 +147,41 @@ func (r *TransactionRepository) UpdateLineItemBalance(ctx context.Context, id st
 	return err
 }
 
-// Show retrieves a transaction by ID.
+// Update updates an existing transaction.
+func (r *TransactionRepository) Update(ctx context.Context, tx domain.Transaction) error {
+	_, err := r.Pool.Exec(ctx, `UPDATE checkbook_transactions SET memo=$1, amount=$2, date=$3, category=$4, reconciled=$5, line_item=$6, line_item_balance=$7, line_item_id=$8, account_id=$9, location_id=$10 WHERE id=$11`,
+		tx.Memo, tx.Amount, tx.Date.Format(time.RFC3339), tx.Category, tx.Reconciled, tx.LineItem, tx.LineItemBalance, tx.LineItemID, tx.AccountID, tx.LocationID, tx.ID)
+	return err
+}
+
+// Delete removes a transaction.
+func (r *TransactionRepository) Delete(ctx context.Context, id string) error {
+	_, err := r.Pool.Exec(ctx, "DELETE FROM checkbook_transactions WHERE id=$1", id)
+	return err
+}
+
+// Show returns a transaction by ID.
 func (r *TransactionRepository) Show(ctx context.Context, id string) (domain.Transaction, error) {
 	var (
-		t          domain.Transaction
-		dateStr    string
-		reconciled bool
+		tx          domain.Transaction
+		dateStr     string
+		lineItemBal sql.NullFloat64
 	)
-	row := r.Pool.QueryRow(ctx, `SELECT memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, id FROM checkbook_transactions WHERE id=$1`, id)
-	if err := row.Scan(&t.Memo, &t.Amount, &dateStr, &t.Category, &reconciled, &t.LineItem, &t.LineItemBalance, &t.LineItemID, &t.AccountID, &t.LocationID, &t.ID); err != nil {
+	row := r.Pool.QueryRow(ctx, `SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id FROM checkbook_transactions WHERE id=$1`, id)
+	if err := row.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category, &tx.LineItemID, &tx.LineItem, &lineItemBal, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
 		return domain.Transaction{}, err
 	}
-	dt, err := parseDate(dateStr)
-	if err != nil {
-		return domain.Transaction{}, fmt.Errorf("parse date %q: %w", dateStr, err)
+	if lineItemBal.Valid {
+		tx.LineItemBalance = lineItemBal.Float64
 	}
-	t.Date = dt
-	t.Reconciled = reconciled
-	return t, nil
-}
-
-// Update modifies an existing transaction.
-func (r *TransactionRepository) Update(ctx context.Context, tx domain.Transaction) error {
-	now := time.Now().Format(time.RFC3339)
-	_, err := r.Pool.Exec(ctx, `UPDATE checkbook_transactions SET 
-		memo=$1, amount=$2, date=$3, category=$4, reconciled=$5, line_item=$6, line_item_balance=$7, line_item_id=$8, account_id=$9, location_id=$10, updated_at=$11 
-		WHERE id=$12`,
-		tx.Memo,
-		tx.Amount,
-		tx.Date.Format(time.RFC3339),
-		tx.Category,
-		tx.Reconciled,
-		tx.LineItem,
-		tx.LineItemBalance,
-		tx.LineItemID,
-		tx.AccountID,
-		tx.LocationID,
-		now,
-		tx.ID,
-	)
-	return err
-}
-
-// Delete removes a transaction by ID.
-func (r *TransactionRepository) Delete(ctx context.Context, id string) error {
-	_, err := r.Pool.Exec(ctx, `DELETE FROM checkbook_transactions WHERE id=$1`, id)
-	return err
+	if dateStr != "" {
+		if parsed, err := time.Parse(time.RFC3339, dateStr); err == nil {
+			tx.Date = parsed
+		} else if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
+			tx.Date = parsed
+		} else {
+			return domain.Transaction{}, fmt.Errorf("failed to parse transaction date %q: %w", dateStr, err)
+		}
+	}
+	return tx, nil
 }

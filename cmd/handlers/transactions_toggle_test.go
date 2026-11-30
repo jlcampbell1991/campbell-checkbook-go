@@ -40,7 +40,7 @@ func (m *mockToggleRepo) Delete(ctx context.Context, id string) error { return n
 func TestToggleReconciledHandler(t *testing.T) {
 	// initial transaction not reconciled
 	repo := &mockToggleRepo{showTx: domain.Transaction{ID: "tx1", Reconciled: false}}
-	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower, "DateFormat": domain.DateFormat, "Number": domain.Number}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
 	if err != nil {
 		t.Fatalf("template parse error: %v", err)

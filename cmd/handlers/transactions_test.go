@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"bytes"
-	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -14,9 +13,7 @@ import (
 
 type mockTransactionRepo struct{}
 
-func (m *mockTransactionRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
-	return nil
-}
+func (m *mockTransactionRepo) ToggleReconciled(id string, reconciled bool) error { return nil }
 
 func (m *mockTransactionRepo) Index(page int) ([]domain.Transaction, error) {
 	// Return a single transaction with known values.
@@ -41,7 +38,7 @@ func timeNow() time.Time { return time.Date(2023, 1, 2, 0, 0, 0, 0, time.UTC) }
 
 func TestTransactionsIndexHandler(t *testing.T) {
 	// Parse templates with helpers.
-	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "DateFormat": domain.DateFormat, "Number": domain.Number}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
 	if err != nil {
 		t.Fatalf("failed to parse templates: %v", err)

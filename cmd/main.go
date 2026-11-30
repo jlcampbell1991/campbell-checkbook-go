@@ -2,14 +2,15 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"html/template"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
-	"context"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,7 +18,6 @@ import (
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/config"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/db"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
-	"time"
 )
 
 func main() {
@@ -35,6 +35,7 @@ func main() {
 		log.Fatal("failed to ping DB:", err)
 	}
 	log.Println("DB connection successful")
+
 	// Initialize pgx pool for repository usage
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
@@ -46,13 +47,10 @@ func main() {
 	db.RunMigrations(dsn)
 
 	// Parse all layout templates
-	tmpl, err := template.New("").Funcs(template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}).ParseGlob("views/**/*.tmpl")
+	tmpl, err := template.New("").Funcs(template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "DateFormat": domain.DateFormat, "Number": domain.Number}).ParseGlob("views/**/*.tmpl")
 	if err != nil {
 		log.Fatalf("failed to parse templates: %v", err)
 	}
-	// Initialize transaction handler with its repository and templates
-	// Initialize transaction service routes
-	handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)) // ensure stub repo used
 
 	// Initialize router
 	r := chi.NewRouter()
@@ -66,16 +64,15 @@ func main() {
 	config.Load()
 
 	// Serve static assets (CSS and JS)
-	// Stylesheets are served from static/stylesheets
 	stylesDir := http.Dir(filepath.Join("static", "stylesheets"))
 	r.Handle("/stylesheets/*", http.StripPrefix("/stylesheets/", http.FileServer(stylesDir)))
-	// JavaScripts are served from static/javascripts
 	jsDir := http.Dir(filepath.Join("static", "javascripts"))
 	r.Handle("/javascripts/*", http.StripPrefix("/javascripts/", http.FileServer(jsDir)))
 
 	// Mount accounts routes (including home page)
 	r.Mount("/", handlers.NewAccountsHandler(db.NewAccountRepository(pool), tmpl).Router())
-	// Register transactions index route
+
+	// Mount transactions routes (including nested routes).
 	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
 	// Nested "new transaction" route used by the UI.
 	r.Get("/accounts/{account_id}/line-items/{line_item_id}/transactions/new", func(w http.ResponseWriter, r *http.Request) {
@@ -112,8 +109,10 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})
+
 	// Nested POST route for creating transaction associated with line item
 	r.Mount("/accounts/{account_id}/line-items/{line_item_id}/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

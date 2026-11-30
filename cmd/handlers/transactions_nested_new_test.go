@@ -39,7 +39,7 @@ func (m *mockNestedRepo) UpdateLineItemBalance(ctx context.Context, id string, b
 func (m *mockNestedRepo) Delete(ctx context.Context, id string) error { return nil }
 
 func TestNestedTransactionNewForm(t *testing.T) {
-	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower, "DateFormat": domain.DateFormat, "Number": domain.Number}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
 	if err != nil {
 		t.Fatalf("template parse error: %v", err)

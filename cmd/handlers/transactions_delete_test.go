@@ -51,7 +51,7 @@ func TestTransactionDeleteHandler(t *testing.T) {
 		showTx:      domain.Transaction{ID: "tx123", Amount: 10.0, Category: "deposit", LineItemID: "li1"},
 		lineItemBal: 100.0,
 	}
-	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower}
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower, "DateFormat": domain.DateFormat, "Number": domain.Number}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
 	if err != nil {
 		t.Fatalf("template parse error: %v", err)
