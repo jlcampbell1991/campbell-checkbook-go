@@ -2,6 +2,9 @@ package db
 
 import (
 	"context"
+	"fmt"
+	"time"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -34,9 +37,10 @@ func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
 	var txs []domain.Transaction
 	for rows.Next() {
 		var tx domain.Transaction
+		var dateStr string
 		if err := rows.Scan(
 			&tx.ID,
-			&tx.Date,
+			&dateStr,
 			&tx.Memo,
 			&tx.Amount,
 			&tx.Category,
@@ -48,6 +52,13 @@ func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
 			&tx.LocationID,
 		); err != nil {
 			return nil, err
+		}
+		if dateStr != "" {
+			if parsed, err := time.Parse("2006-01-02", dateStr); err == nil {
+				tx.Date = parsed
+			} else {
+				return nil, fmt.Errorf("failed to parse transaction date %q: %w", dateStr, err)
+			}
 		}
 		txs = append(txs, tx)
 	}
