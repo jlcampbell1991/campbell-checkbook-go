@@ -1,14 +1,16 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"database/sql"
 	"html/template"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
-	"context"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,6 +35,7 @@ func main() {
 		log.Fatal("failed to ping DB:", err)
 	}
 	log.Println("DB connection successful")
+
 	// Initialize pgx pool for repository usage
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
@@ -48,8 +51,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to parse templates: %v", err)
 	}
-	// Initialize transaction handler with its repository and templates
-	handlers.InitTransactions(db.NewTransactionRepository(pool), tmpl)
 
 	// Initialize router
 	r := chi.NewRouter()
@@ -63,18 +64,54 @@ func main() {
 	config.Load()
 
 	// Serve static assets (CSS and JS)
-	// Stylesheets are served from static/stylesheets
 	stylesDir := http.Dir(filepath.Join("static", "stylesheets"))
 	r.Handle("/stylesheets/*", http.StripPrefix("/stylesheets/", http.FileServer(stylesDir)))
-	// JavaScripts are served from static/javascripts
 	jsDir := http.Dir(filepath.Join("static", "javascripts"))
 	r.Handle("/javascripts/*", http.StripPrefix("/javascripts/", http.FileServer(jsDir)))
 
 	// Mount accounts routes (including home page)
 	r.Mount("/", handlers.NewAccountsHandler(db.NewAccountRepository(pool), tmpl).Router())
-	// Register transactions index route
-	r.Get("/transactions", handlers.TransactionsIndex)
-	r.Get("/transactions/{id}/toggle-reconciled", handlers.TransactionsToggleReconciled)
+
+	// Mount transactions routes (including nested routes).
+	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
+	// Nested "new transaction" route used by the UI.
+	r.Get("/accounts/{account_id}/line-items/{line_item_id}/transactions/new", func(w http.ResponseWriter, r *http.Request) {
+		accountID := chi.URLParam(r, "account_id")
+		lineItemID := chi.URLParam(r, "line_item_id")
+		data := struct {
+			AccountID  string
+			LineItemID string
+			Today      string
+		}{
+			AccountID:  accountID,
+			LineItemID: lineItemID,
+			Today:      time.Now().Format("2006-01-02"),
+		}
+
+		// Render form into a buffer.
+		var body bytes.Buffer
+		if err := tmpl.ExecuteTemplate(&body, "transactions_add.tmpl", data); err != nil {
+			log.Printf("add template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		pageData := struct {
+			Title string
+			Body  template.HTML
+		}{
+			Title: "New Transaction",
+			Body:  template.HTML(body.String()),
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := tmpl.ExecuteTemplate(w, "application.tmpl", pageData); err != nil {
+			log.Printf("layout template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
+
+	// Nested POST route for creating transaction associated with line item
+	r.Mount("/accounts/{account_id}/line-items/{line_item_id}/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
 
 	port := os.Getenv("PORT")
 	if port == "" {

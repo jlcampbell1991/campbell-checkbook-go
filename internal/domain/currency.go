@@ -3,6 +3,7 @@ package domain
 import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
+	"strings"
 )
 
 // Format formats a float64 as a currency string with two decimals.
@@ -31,4 +32,9 @@ func IsWithdrawal(v float64) string {
 		return "withdrawal"
 	}
 	return "deposit"
+}
+
+// Lower returns the lower‑cased version of the input string.
+func Lower(s string) string {
+	return strings.ToLower(s)
 }

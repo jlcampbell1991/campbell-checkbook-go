@@ -38,6 +38,9 @@ func TransactionsIndex(w http.ResponseWriter, r *http.Request) {
 			page = p
 		}
 	}
+	// Log entry for request tracing.
+	log.Printf("TransactionsIndex called: method=%s url=%s page=%d", r.Method, r.URL.Path, page)
+
 	// Retrieve transactions.
 	transactions, err := transactionRepo.Index(page)
 	if err != nil {

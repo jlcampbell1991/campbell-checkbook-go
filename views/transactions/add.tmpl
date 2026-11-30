@@ -1,0 +1,25 @@
+{{define "transactions_add.tmpl"}}
+
+<h2>New Transaction</h2>
+<form method="POST" action="/accounts/{{.AccountID}}/line-items/{{.LineItemID}}/transactions">
+    <!-- Amount -->
+    <label>Amount: <input type="number" step="0.01" name="amount" required></label><br>
+    <!-- Memo -->
+    <label>Memo: <input type="text" name="memo" required></label><br>
+    <!-- Date with default today -->
+    <label>Date: <input type="date" name="date" value="{{.Today}}" required></label><br>
+    <!-- Category dropdown -->
+    <label>Category: 
+        <select name="category">
+            <option value="Default" selected>Default</option>
+            <option value="Withdrawal">Withdrawal</option>
+            <option value="Deposit">Deposit</option>
+        </select>
+    </label><br>
+    <!-- Reconciled checkbox -->
+    <label>Reconciled: <input type="checkbox" name="reconciled"></label><br>
+    <input type="hidden" name="account_id" value="{{.AccountID}}">
+    <input type="hidden" name="line_item_id" value="{{.LineItemID}}">
+    <button type="submit" style="width:100%;">Create</button>
+</form>
+{{end}}

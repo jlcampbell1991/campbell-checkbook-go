@@ -115,5 +115,6 @@ SELECT id, line_item_id, amount, date
 
 // DeleteTransaction removes a transaction belonging to this line item.
 func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
-    return r.txRepo.DeleteTransaction(ctx, lineItemID, txID)
+    // Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.
+    return r.txRepo.Delete(ctx, txID)
 }

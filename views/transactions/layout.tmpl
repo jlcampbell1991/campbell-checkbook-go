@@ -1,3 +1,25 @@
 {{define "transactionsLayout"}}
-{{template "transactionsTable" .}}
+<table id="transactions" class="rows">
+    <tr>
+        <th>Date</th>
+        <th>Memo</th>
+        <th>Amount</th>
+        <th>Line Item</th>
+        <th>Balance</th>
+        <th>Reconciled</th>
+        <th></th>
+    </tr>
+    {{range .Transactions}}
+    <tr class="reconciled-{{.Reconciled}}">
+        <td>{{.Date.Format "01-02-2006"}}</td>
+        <td><a href="/transactions/{{.ID}}/edit">{{.Memo}}</a></td>
+        <td class="{{.Category}}">{{Format .Amount}}</td>
+        <td><a href="/line-items/{{.LineItemID}}">{{.LineItem}}</a></td>
+        <td class="{{IsWithdrawal .LineItemBalance}}">{{Format .LineItemBalance}}</td>
+        <td><a href="/transactions/{{.ID}}/toggle-reconciled?reconciled={{if .Reconciled}}false{{else}}true{{end}}">{{.Reconciled}}</a></td>
+        <td><a href="/transactions/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
+    </tr>
+    {{end}}
+</table>
+<span><a href="{{.NextURL}}">Next</a></span>
 {{end}}
