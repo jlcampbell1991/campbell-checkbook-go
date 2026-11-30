@@ -1,6 +1,7 @@
 package handlers
 
 import (
+    "context"
 	"bytes"
 	"fmt"
 	"html/template"
@@ -9,12 +10,18 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/jlcampbell1991/campbell-checkbook-go/internal/db"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
 // LineItemRoutes returns a router for line item related endpoints.
-func LineItemRoutes(t *template.Template, repo *db.LineItemRepository) chi.Router {
+type LineItemRepo interface {
+    Show(ctx context.Context, id string) (domain.LineItem, error)
+    GetTransactions(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error)
+    GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error)
+    DeleteTransaction(ctx context.Context, lineItemID, txID string) error
+}
+
+func LineItemRoutes(t *template.Template, repo LineItemRepo) chi.Router {
 	r := chi.NewRouter()
 	r.Get("/{id}", func(w http.ResponseWriter, r *http.Request) {
 		showLineItem(w, r, t, repo)
@@ -25,7 +32,7 @@ func LineItemRoutes(t *template.Template, repo *db.LineItemRepository) chi.Route
 	return r
 }
 
-func showLineItem(w http.ResponseWriter, r *http.Request, tmpl *template.Template, repo *db.LineItemRepository) {
+func showLineItem(w http.ResponseWriter, r *http.Request, tmpl *template.Template, repo LineItemRepo) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	page := 0
@@ -40,8 +47,16 @@ func showLineItem(w http.ResponseWriter, r *http.Request, tmpl *template.Templat
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
-	transactions, _ := repo.GetTransactions(ctx, id, page)
-	deps, _ := repo.GetPayDayDeposits(ctx, id)
+	transactions, err := repo.GetTransactions(ctx, id, page)
+	if err != nil {
+		log.Printf("failed to load transactions for line item %s: %v", id, err)
+		http.Error(w, "Unable to load transactions", http.StatusInternalServerError)
+		return
+	}
+	deps, depErr := repo.GetPayDayDeposits(ctx, id)
+	if depErr != nil {
+		log.Printf("failed to load pay day deposits for line item %s: %v", id, depErr)
+	}
 	nextURL := fmt.Sprintf("/line-items/%s?page=%d", id, page+1)
 
 	// Prepare body data for template.
@@ -79,7 +94,7 @@ func showLineItem(w http.ResponseWriter, r *http.Request, tmpl *template.Templat
 }
 
 // deleteTransaction handles deletion of a transaction belonging to a line item.
-func deleteTransaction(w http.ResponseWriter, r *http.Request, repo *db.LineItemRepository) {
+func deleteTransaction(w http.ResponseWriter, r *http.Request, repo LineItemRepo) {
 	ctx := r.Context()
 	lineItemID := chi.URLParam(r, "id")
 	txID := chi.URLParam(r, "txID")
