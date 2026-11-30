@@ -1,8 +1,8 @@
 package handlers
 
 import (
-    "context"
 	"bytes"
+	"context"
 	"fmt"
 	"html/template"
 	"log"
@@ -15,10 +15,10 @@ import (
 
 // LineItemRoutes returns a router for line item related endpoints.
 type LineItemRepo interface {
-    Show(ctx context.Context, id string) (domain.LineItem, error)
-    GetTransactions(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error)
-    GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error)
-    DeleteTransaction(ctx context.Context, lineItemID, txID string) error
+	Show(ctx context.Context, id string) (domain.LineItem, error)
+	GetTransactions(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error)
+	GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error)
+	DeleteTransaction(ctx context.Context, lineItemID, txID string) error
 }
 
 func LineItemRoutes(t *template.Template, repo LineItemRepo) chi.Router {

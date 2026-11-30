@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -73,9 +74,16 @@ SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_bala
 	var txs []domain.Transaction
 	for rows.Next() {
 		var tx domain.Transaction
-		if err := rows.Scan(&tx.ID, &tx.Date, &tx.Memo, &tx.Amount, &tx.Category,
+		var dateStr string
+		if err := rows.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category,
 			&tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
 			return nil, err
+		}
+		// Parse date string into time.Time
+		if dt, err := parseDate(dateStr); err != nil {
+			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+		} else {
+			tx.Date = dt
 		}
 		txs = append(txs, tx)
 	}
@@ -102,9 +110,15 @@ SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_bala
 		defer fbRows.Close()
 		for fbRows.Next() {
 			var tx domain.Transaction
-			if err := fbRows.Scan(&tx.ID, &tx.Date, &tx.Memo, &tx.Amount, &tx.Category,
+			var dateStr string
+			if err := fbRows.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category,
 				&tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
 				return nil, err
+			}
+			if dt, err := parseDate(dateStr); err != nil {
+				return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+			} else {
+				tx.Date = dt
 			}
 			txs = append(txs, tx)
 		}
@@ -132,8 +146,14 @@ SELECT id, line_item_id, amount, date
 	var deps []domain.PayDayDeposit
 	for rows.Next() {
 		var d domain.PayDayDeposit
-		if err := rows.Scan(&d.ID, &d.LineItemID, &d.Amount, &d.Date); err != nil {
+		var dateStr string
+		if err := rows.Scan(&d.ID, &d.LineItemID, &d.Amount, &dateStr); err != nil {
 			return nil, err
+		}
+		if dt, err := parseDate(dateStr); err != nil {
+			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+		} else {
+			d.Date = dt
 		}
 		deps = append(deps, d)
 	}
