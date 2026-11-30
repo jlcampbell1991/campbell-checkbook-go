@@ -3,7 +3,7 @@
     <tr><th>Date</th><th>Amount</th></tr>
     {{range .}}
     <tr>
-        <td>{{.Date}}</td>
+        <td>{{DateFormat .Date}}</td>
         <td class="{{IsWithdrawal .Amount}}">{{Format .Amount}}</td>
     </tr>
     {{end}}
