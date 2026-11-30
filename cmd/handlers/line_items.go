@@ -19,6 +19,9 @@ func LineItemRoutes(t *template.Template, repo *db.LineItemRepository) chi.Route
 	r.Get("/{id}", func(w http.ResponseWriter, r *http.Request) {
 		showLineItem(w, r, t, repo)
 	})
+	r.Get("/{id}/transactions/{txID}/delete", func(w http.ResponseWriter, r *http.Request) {
+		deleteTransaction(w, r, repo)
+	})
 	return r
 }
 
@@ -73,4 +76,21 @@ func showLineItem(w http.ResponseWriter, r *http.Request, tmpl *template.Templat
 		log.Printf("application template error: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
+}
+
+// deleteTransaction handles deletion of a transaction belonging to a line item.
+func deleteTransaction(w http.ResponseWriter, r *http.Request, repo *db.LineItemRepository) {
+    ctx := r.Context()
+    lineItemID := chi.URLParam(r, "id")
+    txID := chi.URLParam(r, "txID")
+    if lineItemID == "" || txID == "" {
+        http.Error(w, "missing identifiers", http.StatusBadRequest)
+        return
+    }
+    if err := repo.DeleteTransaction(ctx, lineItemID, txID); err != nil {
+        log.Printf("failed to delete transaction %s for line item %s: %v", txID, lineItemID, err)
+        http.Error(w, "failed to delete transaction", http.StatusInternalServerError)
+        return
+    }
+    http.Redirect(w, r, fmt.Sprintf("/line-items/%s", lineItemID), http.StatusSeeOther)
 }

@@ -8,10 +8,14 @@ import (
 )
 
 type LineItemRepository struct {
+    // embed TransactionRepository for transaction operations
+    txRepo *TransactionRepository
+
 	Pool *pgxpool.Pool
 }
 
 func NewLineItemRepository(pool *pgxpool.Pool) *LineItemRepository {
+    return &LineItemRepository{Pool: pool, txRepo: NewTransactionRepository(pool)}
 	return &LineItemRepository{Pool: pool}
 }
 
@@ -108,4 +112,9 @@ SELECT id, line_item_id, amount, date
 		return nil, err
 	}
 	return deps, nil
+}
+
+// DeleteTransaction removes a transaction belonging to this line item.
+func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
+    return r.txRepo.DeleteTransaction(ctx, lineItemID, txID)
 }

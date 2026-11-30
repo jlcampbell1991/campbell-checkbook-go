@@ -20,6 +20,7 @@ func NewTransactionRepository(pool *pgxpool.Pool) *TransactionRepository {
 // Index returns a slice of transactions for the given page.
 // Pagination uses a fixed page size of 100 rows. Page 0 returns the first 100 rows.
 func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
+// Existing implementation unchanged
 	const query = `
     SELECT id, date, memo, amount, category, line_item_id, line_item,
            line_item_balance, reconciled, account_id, location_id
@@ -74,4 +75,11 @@ func (r *TransactionRepository) Index(page int) ([]domain.Transaction, error) {
 // GetAll returns all transactions for CSV download (stub).
 func (r *TransactionRepository) GetAll() ([]domain.Transaction, error) {
 	return []domain.Transaction{}, nil
+}
+
+// DeleteTransaction removes a transaction by ID, ensuring it belongs to the given line item.
+func (r *TransactionRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
+	const query = `DELETE FROM checkbook_transactions WHERE id = $1 AND line_item_id = $2`
+	_, err := r.Pool.Exec(ctx, query, txID, lineItemID)
+	return err
 }
