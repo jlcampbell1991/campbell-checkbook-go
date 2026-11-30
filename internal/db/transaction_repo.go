@@ -13,8 +13,6 @@ import (
 type TransactionRepository struct {
     Pool *pgxpool.Pool
 }
-	Pool *pgxpool.Pool
-}
 
 func parseDate(s string) (time.Time, error) {
 	// Try ISO‑8601 / RFC3339 first.

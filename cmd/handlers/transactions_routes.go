@@ -12,12 +12,12 @@ import (
 
     "github.com/go-chi/chi/v5"
     "github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
-    "github.com/jlcampbell1991/campbell-checkbook-go/internal/db"
+    _ "github.com/jlcampbell1991/campbell-checkbook-go/internal/db"
 )
 
 // transactionService holds dependencies for transaction handlers.
 type transactionService struct {
-    repo db.TransactionRepository
+    repo TransactionRepo
     tmpl *template.Template
 }
 
