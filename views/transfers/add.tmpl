@@ -1,9 +1,22 @@
 {{define "transfers_add.tmpl"}}
 <h2>New Transfer</h2>
 <form method="POST" action="/transfers">
-    <input type="hidden" name="source_line_item_id" value="{{.SourceLineItemID}}"/>
-    <label for="dest_line_item_id">Destination Line Item ID:</label>
-    <input type="text" id="dest_line_item_id" name="dest_line_item_id" required/>
+    <label for="source_line_item_id">From:</label>
+    <select name="source_line_item_id" id="source_line_item_id" required>
+      {{range .LineItems}}
+        <option value="{{.ID}}" {{if eq .ID $.SourceLineItemID}}selected{{end}}>
+          {{.Name}} ({{if .Balance}}{{Format (Value .Balance)}}{{else}}$0.00{{end}})
+        </option>
+      {{end}}
+    </select>
+    <label for="dest_line_item_id">To:</label>
+    <select name="dest_line_item_id" id="dest_line_item_id" required>
+      {{range .LineItems}}
+        <option value="{{.ID}}">
+          {{.Name}} ({{if .Balance}}{{Format (Value .Balance)}}{{else}}$0.00{{end}})
+        </option>
+      {{end}}
+    </select>
     <br/>
     <label for="date">Date:</label>
     <input type="date" id="date" name="date" value="{{.Today}}" required/>

@@ -164,6 +164,29 @@ SELECT id, line_item_id, amount, date
 	return deps, nil
 }
 
+// ListActive returns all active line items.
+func (r *LineItemRepository) ListActive(ctx context.Context) ([]domain.LineItem, error) {
+	const query = `SELECT id, name, balance FROM checkbook_line_items WHERE active = true ORDER BY name`
+	rows, err := r.Pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []domain.LineItem
+	for rows.Next() {
+		var li domain.LineItem
+		var bal sql.NullFloat64
+		if err := rows.Scan(&li.ID, &li.Name, &bal); err != nil {
+			return nil, err
+		}
+		if bal.Valid {
+			li.Balance = &bal.Float64
+		}
+		items = append(items, li)
+	}
+	return items, rows.Err()
+}
+
 // DeleteTransaction removes a transaction belonging to this line item.
 func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
 	// Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.

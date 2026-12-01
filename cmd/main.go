@@ -123,7 +123,7 @@ func main() {
 	r.Mount("/line-items", handlers.LineItemRoutes(tmpl, lineItemRepo))
 
 	// Transfer routes for creating new transfers between line items.
-	r.Mount("/transfers", handlers.TransferRoutes(tmpl, db.NewTransferRepository(pool)))
+	r.Mount("/transfers", handlers.TransferRoutes(tmpl, db.NewTransferRepository(pool), lineItemRepo))
 
 	config.Load()
 
