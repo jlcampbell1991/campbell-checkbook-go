@@ -172,7 +172,8 @@ func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, 
 
 // Insert creates a new line item and returns its ID.
 func (r *LineItemRepository) Insert(ctx context.Context, li domain.LineItem) (string, error) {
-	const query = `INSERT INTO checkbook_line_items (id, name, balance, account_id) VALUES ($1, $2, $3, $4) RETURNING id`
+	// NOTE: set active to true so new line items appear in account listings
+	const query = `INSERT INTO checkbook_line_items (id, name, balance, account_id, active) VALUES ($1, $2, $3, $4, true) RETURNING id`
 	newID := uuid.New().String()
 	var bal interface{}
 	if li.Balance != nil {
