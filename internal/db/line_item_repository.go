@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -171,15 +172,16 @@ func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, 
 
 // Insert creates a new line item and returns its ID.
 func (r *LineItemRepository) Insert(ctx context.Context, li domain.LineItem) (string, error) {
-	const query = `INSERT INTO checkbook_line_items (name, balance, account_id) VALUES ($1, $2, $3) RETURNING id`
-	var id string
+	const query = `INSERT INTO checkbook_line_items (id, name, balance, account_id) VALUES ($1, $2, $3, $4) RETURNING id`
+	newID := uuid.New().String()
 	var bal interface{}
 	if li.Balance != nil {
 		bal = *li.Balance
 	} else {
 		bal = nil
 	}
-	if err := r.Pool.QueryRow(ctx, query, li.Name, bal, li.AccountID).Scan(&id); err != nil {
+	var id string
+	if err := r.Pool.QueryRow(ctx, query, newID, li.Name, bal, li.AccountID).Scan(&id); err != nil {
 		return "", err
 	}
 	return id, nil
