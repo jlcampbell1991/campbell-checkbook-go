@@ -15,6 +15,7 @@ import (
 
 // LineItemRoutes returns a router for line item related endpoints.
 type LineItemRepo interface {
+	Insert(ctx context.Context, li domain.LineItem) (string, error)
 	Show(ctx context.Context, id string) (domain.LineItem, error)
 	GetTransactions(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error)
 	GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error)

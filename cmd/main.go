@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -59,6 +61,65 @@ func main() {
 
 	// Initialize line items handler and mount routes
 	lineItemRepo := db.NewLineItemRepository(pool)
+
+	// GET – render the new line‑item form
+	r.Get("/accounts/{account_id}/line-items/new", func(w http.ResponseWriter, r *http.Request) {
+		accountID := chi.URLParam(r, "account_id")
+		data := struct {
+			Title     string
+			Action    string
+			Method    string
+			AccountID string
+		}{
+			Title:     "New Line Item",
+			Action:    fmt.Sprintf("/accounts/%s/line-items", accountID),
+			Method:    "post",
+			AccountID: accountID,
+		}
+		var body bytes.Buffer
+		if err := tmpl.ExecuteTemplate(&body, "line_items_form.tmpl", data); err != nil {
+			log.Printf("line‑item form template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		page := struct {
+			Title string
+			Body  template.HTML
+		}{Title: data.Title, Body: template.HTML(body.String())}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := tmpl.ExecuteTemplate(w, "application.tmpl", page); err != nil {
+			log.Printf("layout template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
+
+	// POST – create the line‑item and redirect
+	r.Post("/accounts/{account_id}/line-items", func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "invalid form data", http.StatusBadRequest)
+			return
+		}
+		name := r.FormValue("name")
+		balStr := r.FormValue("balance")
+		acct := chi.URLParam(r, "account_id")
+		if name == "" || balStr == "" {
+			http.Error(w, "missing required fields", http.StatusBadRequest)
+			return
+		}
+		bal, err := strconv.ParseFloat(balStr, 64)
+		if err != nil {
+			http.Error(w, "invalid balance", http.StatusBadRequest)
+			return
+		}
+		li := domain.LineItem{Name: name, Balance: &bal, AccountID: acct}
+		if _, err := lineItemRepo.Insert(r.Context(), li); err != nil {
+			log.Printf("line‑item insert error: %v", err)
+			http.Error(w, "failed to create line item", http.StatusInternalServerError)
+			return
+		}
+		http.Redirect(w, r, fmt.Sprintf("/accounts/%s", acct), http.StatusSeeOther)
+	})
+
 	r.Mount("/line-items", handlers.LineItemRoutes(tmpl, lineItemRepo))
 
 	config.Load()

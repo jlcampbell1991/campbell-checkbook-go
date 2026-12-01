@@ -168,3 +168,19 @@ func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, 
 	// Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.
 	return r.txRepo.Delete(ctx, txID)
 }
+
+// Insert creates a new line item and returns its ID.
+func (r *LineItemRepository) Insert(ctx context.Context, li domain.LineItem) (string, error) {
+	const query = `INSERT INTO checkbook_line_items (name, balance, account_id) VALUES ($1, $2, $3) RETURNING id`
+	var id string
+	var bal interface{}
+	if li.Balance != nil {
+		bal = *li.Balance
+	} else {
+		bal = nil
+	}
+	if err := r.Pool.QueryRow(ctx, query, li.Name, bal, li.AccountID).Scan(&id); err != nil {
+		return "", err
+	}
+	return id, nil
+}
