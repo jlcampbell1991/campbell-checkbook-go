@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
@@ -77,4 +78,24 @@ func (r *AccountRepository) Index(ctx context.Context) ([]domain.Account, error)
 		return nil, err
 	}
 	return accounts, nil
+}
+
+// Show returns a single account by ID (stub implementation).
+func (r *AccountRepository) Show(ctx context.Context, id string) (domain.Account, error) {
+	return domain.Account{}, fmt.Errorf("not implemented")
+}
+
+// Destroy deletes an account by ID (stub implementation).
+func (r *AccountRepository) Destroy(ctx context.Context, id string) error {
+	return fmt.Errorf("not implemented")
+}
+
+// GetTransactions returns paginated transactions for an account (stub implementation).
+func (r *AccountRepository) GetTransactions(ctx context.Context, id string, page int) ([]domain.Transaction, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+// GetDislocated returns dislocated transactions for an account (stub implementation).
+func (r *AccountRepository) GetDislocated(ctx context.Context, id string) ([]domain.Transaction, error) {
+	return nil, fmt.Errorf("not implemented")
 }

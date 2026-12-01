@@ -1,0 +1,57 @@
+{{define "accounts_show"}}
+<h2>{{.Account.Name}}</h2>
+<table class="resource-menu">
+  <tr>
+    <td>Balance</td>
+    <td class="{{IsWithdrawal (Value .Account.Balance)}}">{{Format (Value .Account.Balance)}}</td>
+  </tr>
+  <tr>
+    <td>Budget</td>
+    <td class="{{IsWithdrawal (Value .Account.Budget)}}">{{Format (Value .Account.Budget)}}</td>
+  </tr>
+  <tr>
+    <td><a href="/accounts/{{.Account.ID}}/edit">Edit</a></td>
+    <td><a href="/accounts/{{.Account.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
+    <td><a href="/accounts/{{.Account.ID}}/line-items/new">New Line Item</a></td>
+  </tr>
+</table>
+<div class="tables">
+  <h3>Line Items</h3>
+  {{template "account_items_layout" .Account}}
+</div>
+{{if gt (len .Transactions) 0}}
+<div class="tables">
+  <h3>Transactions</h3>
+  {{template "transactionsLayout" .}}
+</div>
+{{end}}
+{{if gt (len .Dislocated) 0}}
+<div class="tables">
+  <h3>Dislocated Transactions</h3>
+  <a href="/accounts/{{.Account.ID}}/relocate-all">Transfer All: {{Format .DlTotal}}</a>
+  <table id="transactions" class="rows">
+    <tr>
+      <th>Date</th>
+      <th>Memo</th>
+      <th>Amount</th>
+      <th>Line Item</th>
+      <th>Balance</th>
+      <th>Reconciled</th>
+      <th></th>
+    </tr>
+    {{range .Dislocated}}
+    <tr class="reconciled-{{.Reconciled}}">
+      <td>{{DateFormat .Date}}</td>
+      <td><a href="/transactions/{{.ID}}/edit">{{.Memo}}</a></td>
+      <td class="{{.Category}}">{{Number .Amount}}</td>
+      <td><a href="/line-items/{{.LineItemID}}">{{.LineItem}}</a></td>
+      <td class="{{IsWithdrawal .LineItemBalance}}">{{Number .LineItemBalance}}</td>
+      <td><a href="/transactions/{{.ID}}/toggle-reconciled?reconciled={{if .Reconciled}}false{{else}}true{{end}}">{{.Reconciled}}</a></td>
+      <td><a href="/line-items/{{.LineItemID}}/transactions/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
+    </tr>
+    {{end}}
+  </table>
+  <span><a href="{{.NextURL}}">Next</a></span>
+</div>
+{{end}}
+{{end}}
