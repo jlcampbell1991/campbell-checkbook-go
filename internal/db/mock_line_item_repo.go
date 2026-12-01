@@ -8,6 +8,7 @@ import (
 // MockLineItemRepo is a simple in‑memory mock for unit tests.
 // It implements the same methods as LineItemRepository.
 type MockLineItemRepo struct {
+	InsertFn            func(ctx context.Context, li domain.LineItem) (string, error)
 	ShowFn              func(ctx context.Context, id string) (domain.LineItem, error)
 	GetTransactionsFn   func(ctx context.Context, lineItemID string, page int) ([]domain.Transaction, error)
 	GetPayDayDepositsFn func(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error)
@@ -25,4 +26,11 @@ func (m *MockLineItemRepo) GetPayDayDeposits(ctx context.Context, lineItemID str
 }
 func (m *MockLineItemRepo) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
 	return m.DeleteTransactionFn(ctx, lineItemID, txID)
+}
+
+func (m *MockLineItemRepo) Insert(ctx context.Context, li domain.LineItem) (string, error) {
+	if m.InsertFn == nil {
+		return "", nil
+	}
+	return m.InsertFn(ctx, li)
 }
