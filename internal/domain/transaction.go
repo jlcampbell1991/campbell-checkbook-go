@@ -3,6 +3,7 @@ package domain
 import "time"
 
 type Transaction struct {
+	TransferID string `json:"transfer_id"`
 	ID              string    `json:"id"`
 	Date            time.Time `json:"date"`
 	Memo            string    `json:"memo"`

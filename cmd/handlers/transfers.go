@@ -25,10 +25,10 @@ type LineItemLister interface {
 }
 
 // TransferRoutes registers routes for creating transfers.
-func TransferRoutes(t *template.Template, repo TransferRepo, liRepo LineItemLister) chi.Router {
+func TransferRoutes(t *template.Template, repo TransferRepo, liRepo LineItemLister, txRepo TransactionRepo) chi.Router {
 	r := chi.NewRouter()
 	r.Get("/new", func(w http.ResponseWriter, r *http.Request) { newTransferForm(w, r, t, liRepo) })
-	r.Post("/", func(w http.ResponseWriter, r *http.Request) { createTransfer(w, r, t, repo) })
+	r.Post("/", func(w http.ResponseWriter, r *http.Request) { createTransfer(w, r, t, repo, txRepo) })
 	return r
 }
 
@@ -68,7 +68,7 @@ func newTransferForm(w http.ResponseWriter, r *http.Request, tmpl *template.Temp
 }
 
 // createTransfer parses form values, validates them, and inserts a new transfer.
-func createTransfer(w http.ResponseWriter, r *http.Request, tmpl *template.Template, repo TransferRepo) {
+func createTransfer(w http.ResponseWriter, r *http.Request, tmpl *template.Template, repo TransferRepo, txRepo TransactionRepo) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "invalid form data", http.StatusBadRequest)
 		return
@@ -96,10 +96,61 @@ func createTransfer(w http.ResponseWriter, r *http.Request, tmpl *template.Templ
 		http.Error(w, "invalid date", http.StatusBadRequest)
 		return
 	}
+	// Insert the Transfer record.
 	tr := domain.Transfer{Date: dt, Memo: memo, Amount: amt, SourceLineItemID: src, DestLineItemID: dst}
-	if _, err := repo.Insert(r.Context(), tr); err != nil {
+	transferID, err := repo.Insert(r.Context(), tr)
+	if err != nil {
 		log.Printf("transfer insert error: %v", err)
 		http.Error(w, "failed to create transfer", http.StatusInternalServerError)
+		return
+	}
+	// Load line items.
+	srcItem, err := txRepo.GetLineItem(r.Context(), src)
+	if err != nil {
+		log.Printf("source line‑item lookup error: %v", err)
+		http.Error(w, "invalid source line item", http.StatusBadRequest)
+		return
+	}
+	dstItem, err := txRepo.GetLineItem(r.Context(), dst)
+	if err != nil {
+		log.Printf("destination line‑item lookup error: %v", err)
+		http.Error(w, "invalid destination line item", http.StatusBadRequest)
+		return
+	}
+	// Compute new balances.
+	srcBal := 0.0
+	if srcItem.Balance != nil {
+		srcBal = *srcItem.Balance
+	}
+	dstBal := 0.0
+	if dstItem.Balance != nil {
+		dstBal = *dstItem.Balance
+	}
+	newSrcBal := srcBal - amt
+	newDstBal := dstBal + amt
+	// Create withdrawal transaction.
+	withdraw := domain.Transaction{Date: dt, Memo: memo, Amount: amt, Category: "withdrawal", LineItemID: src, LineItem: srcItem.Name, LineItemBalance: newSrcBal, AccountID: srcItem.AccountID, TransferID: transferID}
+	if _, err := txRepo.Create(r.Context(), withdraw); err != nil {
+		log.Printf("withdrawal transaction error: %v", err)
+		http.Error(w, "failed to create withdrawal transaction", http.StatusInternalServerError)
+		return
+	}
+	// Create deposit transaction.
+	deposit := domain.Transaction{Date: dt, Memo: memo, Amount: amt, Category: "deposit", LineItemID: dst, LineItem: dstItem.Name, LineItemBalance: newDstBal, AccountID: dstItem.AccountID, TransferID: transferID}
+	if _, err := txRepo.Create(r.Context(), deposit); err != nil {
+		log.Printf("deposit transaction error: %v", err)
+		http.Error(w, "failed to create deposit transaction", http.StatusInternalServerError)
+		return
+	}
+	// Update balances.
+	if err := txRepo.UpdateLineItemBalance(r.Context(), src, newSrcBal); err != nil {
+		log.Printf("update source line‑item balance error: %v", err)
+		http.Error(w, "failed to update source line item balance", http.StatusInternalServerError)
+		return
+	}
+	if err := txRepo.UpdateLineItemBalance(r.Context(), dst, newDstBal); err != nil {
+		log.Printf("update destination line‑item balance error: %v", err)
+		http.Error(w, "failed to update destination line item balance", http.StatusInternalServerError)
 		return
 	}
 	// Redirect back to the source line‑item view.
