@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+	"time"
 )
 
 type AccountRepository struct {
@@ -152,12 +153,78 @@ func (r *AccountRepository) Destroy(ctx context.Context, id string) error {
 	return fmt.Errorf("not implemented")
 }
 
-// GetTransactions returns paginated transactions for an account (stub implementation).
+// GetTransactions returns a slice of transactions for the given account and page.
 func (r *AccountRepository) GetTransactions(ctx context.Context, id string, page int) ([]domain.Transaction, error) {
-	return nil, fmt.Errorf("not implemented")
+	if page < 0 {
+		page = 0
+	}
+	const pageSize = 100
+	offset := page * pageSize
+	query := `SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id
+FROM checkbook_transactions
+WHERE account_id = $1
+ORDER BY reconciled, date DESC
+LIMIT $2 OFFSET $3`
+	rows, err := r.Pool.Query(ctx, query, id, pageSize, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var txs []domain.Transaction
+	for rows.Next() {
+		var tx domain.Transaction
+		var dateStr string
+		if err := rows.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category,
+			&tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
+			return nil, err
+		}
+		// Parse date string
+		if dt, err := time.Parse(time.RFC3339, dateStr); err == nil {
+			tx.Date = dt
+		} else if dt, err := time.Parse("2006-01-02", dateStr); err == nil {
+			tx.Date = dt
+		} else {
+			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+		}
+		txs = append(txs, tx)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return txs, nil
 }
 
-// GetDislocated returns dislocated transactions for an account (stub implementation).
+// GetDislocated returns transactions for the account that are not linked to any line item.
 func (r *AccountRepository) GetDislocated(ctx context.Context, id string) ([]domain.Transaction, error) {
-	return nil, fmt.Errorf("not implemented")
+	query := `SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id
+FROM checkbook_transactions
+WHERE account_id = $1 AND (line_item_id IS NULL OR line_item IS NULL)`
+	rows, err := r.Pool.Query(ctx, query, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var txs []domain.Transaction
+	for rows.Next() {
+		var tx domain.Transaction
+		var dateStr string
+		if err := rows.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category,
+			&tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
+			return nil, err
+		}
+		if dt, err := time.Parse(time.RFC3339, dateStr); err == nil {
+			tx.Date = dt
+		} else if dt, err := time.Parse("2006-01-02", dateStr); err == nil {
+			tx.Date = dt
+		} else {
+			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
+		}
+		txs = append(txs, tx)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return txs, nil
 }
