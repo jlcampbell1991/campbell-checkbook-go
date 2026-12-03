@@ -133,10 +133,10 @@ SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_bala
 // GetPayDayDeposits returns a slice of pay day deposits for the line item.
 func (r *LineItemRepository) GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error) {
 	const query = `
-SELECT id, line_item_id, amount, date
+SELECT id, line_item_id, amount, created_at
   FROM checkbook_pay_day_deposits
  WHERE line_item_id = $1
- ORDER BY date DESC`
+ ORDER BY created_at DESC`
 
 	rows, err := r.Pool.Query(ctx, query, lineItemID)
 	if err != nil {
