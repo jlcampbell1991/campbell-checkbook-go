@@ -79,8 +79,10 @@ func (h *AccountsHandler) show(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Load account
+	log.Printf("Accounts show request: method=%s url=%s id=%s page=%d", r.Method, r.URL.Path, id, page)
 	acct, err := h.repo.Show(ctx, id)
 	if err != nil {
+		log.Printf("Accounts show error: repo.Show failed for id=%s: %v", id, err)
 		http.Error(w, "account not found", http.StatusNotFound)
 		return
 	}
@@ -143,6 +145,7 @@ func (h *AccountsHandler) show(w http.ResponseWriter, r *http.Request) {
 func (h *AccountsHandler) delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
+	log.Printf("Accounts delete request: method=%s url=%s id=%s", r.Method, r.URL.Path, id)
 	if err := h.repo.Destroy(ctx, id); err != nil {
 		log.Printf("failed to delete account %s: %v", id, err)
 		http.Error(w, "failed to delete account", http.StatusInternalServerError)
