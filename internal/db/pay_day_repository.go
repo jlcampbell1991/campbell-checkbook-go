@@ -2,11 +2,15 @@ package db
 
 import (
 	"context"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
 type PayDayRepository struct {
+	// Existing pool for DB access
+	// Added stub method InsertDeposit for Pay Day Deposits
+
 	Pool *pgxpool.Pool
 }
 
@@ -94,4 +98,12 @@ ORDER BY deps.created_at DESC`
 		return nil, err
 	}
 	return deps, nil
+}
+
+// InsertDeposit inserts a new PayDayDeposit (stub implementation).
+func (r *PayDayRepository) InsertDeposit(ctx context.Context, dep domain.PayDayDeposit) (string, error) {
+	// Stub: generate a UUID and return it.
+	id := uuid.New().String()
+	// In a real implementation, you'd insert into DB.
+	return id, nil
 }
