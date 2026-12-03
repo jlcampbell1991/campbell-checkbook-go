@@ -50,9 +50,11 @@ func (m *mockTxRepo) UpdateLineItemBalance(ctx context.Context, id string, bal f
 
 // Additional methods to satisfy TransactionRepo interface
 func (m *mockTxRepo) Index(page int) ([]domain.Transaction, error) { return nil, nil }
-func (m *mockTxRepo) Show(ctx context.Context, id string) (domain.Transaction, error) { return domain.Transaction{}, nil }
+func (m *mockTxRepo) Show(ctx context.Context, id string) (domain.Transaction, error) {
+	return domain.Transaction{}, nil
+}
 func (m *mockTxRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
-func (m *mockTxRepo) Delete(ctx context.Context, id string) error { return nil }
+func (m *mockTxRepo) Delete(ctx context.Context, id string) error             { return nil }
 
 func TestTransferNewForm(t *testing.T) {
 	tmpl := parseTemplates()
