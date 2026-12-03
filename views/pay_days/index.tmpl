@@ -1,0 +1,12 @@
+{{define "pay_days_index"}}
+{{template "application" .}}
+{{end}}
+
+{{define "pay_days_body"}}
+{{range .PayDays}}
+<div class="payday">
+    <h2><a href="/pay-days/{{.ID}}">{{.Name}}</a></h2>
+    <p>Total: {{Format .Total}}</p>
+</div>
+{{end}}
+{{end}}
