@@ -40,59 +40,58 @@ func (r *PayDayRepository) Index(ctx context.Context) ([]domain.PayDay, error) {
 
 // Show returns a single PayDay by ID.
 func (r *PayDayRepository) Show(ctx context.Context, id string) (domain.PayDay, error) {
-    const query = `SELECT name, total, account_id, active FROM checkbook_pay_days WHERE id = $1`
-    row := r.Pool.QueryRow(ctx, query, id)
-    var pd domain.PayDay
-    var active bool
-    if err := row.Scan(&pd.Name, &pd.Total, &pd.AccountID, &active); err != nil {
-        return domain.PayDay{}, err
-    }
-    pd.ID = id
-    pd.Active = active
-    return pd, nil
+	const query = `SELECT name, total, account_id, active FROM checkbook_pay_days WHERE id = $1`
+	row := r.Pool.QueryRow(ctx, query, id)
+	var pd domain.PayDay
+	var active bool
+	if err := row.Scan(&pd.Name, &pd.Total, &pd.AccountID, &active); err != nil {
+		return domain.PayDay{}, err
+	}
+	pd.ID = id
+	pd.Active = active
+	return pd, nil
 }
 
 // GetDeposits returns deposits for a PayDay along with the line item name.
 func (r *PayDayRepository) GetDeposits(ctx context.Context, payDayID string) ([]struct {
-    domain.PayDayDeposit
-    LineItemName string
+	domain.PayDayDeposit
+	LineItemName string
 }, error) {
-    const query = `
+	const query = `
 SELECT deps.id, deps.line_item_id, deps.amount, deps.date, li.name
 FROM checkbook_pay_day_deposits deps
 JOIN checkbook_line_items li ON deps.line_item_id = li.id
 WHERE deps.pay_day_id = $1
 ORDER BY deps.date DESC`
-    rows, err := r.Pool.Query(ctx, query, payDayID)
-    if err != nil {
-        return nil, err
-    }
-    defer rows.Close()
-    var deps []struct {
-        domain.PayDayDeposit
-        LineItemName string
-    }
-    for rows.Next() {
-        var d domain.PayDayDeposit
-        var name string
-        var dateStr string
-        if err := rows.Scan(&d.ID, &d.LineItemID, &d.Amount, &dateStr, &name); err != nil {
-            return nil, err
-        }
-        // parse date using same logic as transaction repo
-        if dt, err := parseDate(dateStr); err != nil {
-            return nil, err
-        } else {
-            d.Date = dt
-        }
-        deps = append(deps, struct {
-            domain.PayDayDeposit
-            LineItemName string
-        }{PayDayDeposit: d, LineItemName: name})
-    }
-    if err := rows.Err(); err != nil {
-        return nil, err
-    }
-    return deps, nil
+	rows, err := r.Pool.Query(ctx, query, payDayID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var deps []struct {
+		domain.PayDayDeposit
+		LineItemName string
+	}
+	for rows.Next() {
+		var d domain.PayDayDeposit
+		var name string
+		var dateStr string
+		if err := rows.Scan(&d.ID, &d.LineItemID, &d.Amount, &dateStr, &name); err != nil {
+			return nil, err
+		}
+		// parse date using same logic as transaction repo
+		if dt, err := parseDate(dateStr); err != nil {
+			return nil, err
+		} else {
+			d.Date = dt
+		}
+		deps = append(deps, struct {
+			domain.PayDayDeposit
+			LineItemName string
+		}{PayDayDeposit: d, LineItemName: name})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return deps, nil
 }
-
