@@ -1,0 +1,36 @@
+{{define "pay_days_show"}}
+<h2>{{.PayDay.Name}}</h2>
+<table class="resource-menu">
+    <tr>
+        <td><a href="/pay-days/{{.PayDay.ID}}/pay-day-deposits/new">New Deposit</a></td>
+        <td><a href="/pay-days/{{.PayDay.ID}}/edit">Edit</a></td>
+    </tr>
+    <tr>
+        <td>Expected Total: {{Format .PayDay.Total}}</td>
+        <td>Deposits Total: {{Format .DepositsTotal}}</td>
+    </tr>
+</table>
+{{if gt (len .Deposits) 0}}
+<div class="tables">
+    <h3>Pay Day Deposits</h3>
+    <table class="rows">
+        <tr>
+            <th>Pay Day</th>
+            <th>Line Item</th>
+            <th>Amount</th>
+            <th></th>
+            <th></th>
+        </tr>
+        {{range .Deposits}}
+        <tr>
+            <td><a href="/pay-days/{{$.PayDay.ID}}">{{$.PayDay.Name}}</a></td>
+            <td><a href="/line-items/{{.LineItemID}}">{{.LineItemName}}</a></td>
+            <td class="{{IsWithdrawal .Amount}}">{{Format .Amount}}</td>
+            <td><a href="/pay-day-deposits/{{.ID}}/edit">Edit</a></td>
+            <td><a href="/pay-day-deposits/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
+        </tr>
+        {{end}}
+    </table>
+</div>
+{{end}}
+{{end}}
