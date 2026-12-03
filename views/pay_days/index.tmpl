@@ -3,10 +3,20 @@
 {{end}}
 
 {{define "pay_days_body"}}
-{{range .PayDays}}
-<div class="payday">
-    <h2><a href="/pay-days/{{.ID}}">{{.Name}}</a></h2>
-    <p>Total: {{Format .Total}}</p>
-</div>
-{{end}}
+<table class="pay-days">
+    <tr>
+        <th>Name</th>
+        <th>Total</th>
+        <th></th>
+        <th></th>
+    </tr>
+    {{range .PayDays}}
+    <tr>
+        <td><a href="/pay-days/{{.ID}}">{{.Name}}</a></td>
+        <td>{{Format .Total}}</td>
+        <td><a href="/pay-days/{{.ID}}/get-paid">Get Paid</a></td>
+        <td><a href="/pay-days/{{.ID}}/deactivate">Deactivate</a></td>
+    </tr>
+    {{end}}
+</table>
 {{end}}
