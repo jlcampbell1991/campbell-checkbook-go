@@ -82,7 +82,69 @@ func (r *AccountRepository) Index(ctx context.Context) ([]domain.Account, error)
 
 // Show returns a single account by ID (stub implementation).
 func (r *AccountRepository) Show(ctx context.Context, id string) (domain.Account, error) {
-	return domain.Account{}, fmt.Errorf("not implemented")
+	// Query the account aggregate data.
+	var name string
+	var balance sql.NullFloat64
+	var budget sql.NullFloat64
+	var acctID string
+	row := r.Pool.QueryRow(ctx,
+		`SELECT accounts.name, SUM(items.balance) AS balance, SUM(deps.amount) AS budget, accounts.id
+		 FROM checkbook_accounts accounts
+		 LEFT JOIN checkbook_line_items items ON (items.account_id = accounts.id AND items.active = true)
+		 LEFT JOIN checkbook_pay_day_deposits deps ON (deps.line_item_id = items.id)
+		 WHERE accounts.id = $1
+		 GROUP BY accounts.name, accounts.id`, id)
+	if err := row.Scan(&name, &balance, &budget, &acctID); err != nil {
+		return domain.Account{}, fmt.Errorf("account %s not found: %w", id, err)
+	}
+
+	// Fetch line items for this account.
+	liRows, err := r.Pool.Query(ctx,
+		`SELECT items.name, SUM(deps.amount) AS budget, items.balance, items.active, items.account_id, items.id
+		 FROM checkbook_line_items items
+		 LEFT JOIN checkbook_pay_day_deposits deps ON deps.line_item_id = items.id
+		 WHERE items.active = true AND items.account_id = $1
+		 GROUP BY items.name, items.balance, items.active, items.account_id, items.id
+		 ORDER BY items.name`, acctID)
+	if err != nil {
+		return domain.Account{}, err
+	}
+	defer liRows.Close()
+
+	var lineItems []domain.LineItem
+	for liRows.Next() {
+		var li domain.LineItem
+		var liBal sql.NullFloat64
+		var liBud sql.NullFloat64
+		var active bool
+		if err := liRows.Scan(&li.Name, &liBud, &liBal, &active, &li.AccountID, &li.ID); err != nil {
+			return domain.Account{}, err
+		}
+		if liBal.Valid {
+			li.Balance = &liBal.Float64
+		}
+		if liBud.Valid {
+			li.Budget = &liBud.Float64
+		}
+		li.Active = active
+		lineItems = append(lineItems, li)
+	}
+	if err := liRows.Err(); err != nil {
+		return domain.Account{}, err
+	}
+
+	acct := domain.Account{
+		ID:        acctID,
+		Name:      name,
+		LineItems: lineItems,
+	}
+	if balance.Valid {
+		acct.Balance = &balance.Float64
+	}
+	if budget.Valid {
+		acct.Budget = &budget.Float64
+	}
+	return acct, nil
 }
 
 // Destroy deletes an account by ID (stub implementation).
