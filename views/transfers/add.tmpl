@@ -1,0 +1,19 @@
+{{define "transfers_add.tmpl"}}
+<h2>New Transfer</h2>
+<form method="POST" action="/transfers">
+    <input type="hidden" name="source_line_item_id" value="{{.SourceLineItemID}}"/>
+    <label for="dest_line_item_id">Destination Line Item ID:</label>
+    <input type="text" id="dest_line_item_id" name="dest_line_item_id" required/>
+    <br/>
+    <label for="date">Date:</label>
+    <input type="date" id="date" name="date" value="{{.Today}}" required/>
+    <br/>
+    <label for="memo">Memo:</label>
+    <input type="text" id="memo" name="memo"/>
+    <br/>
+    <label for="amount">Amount:</label>
+    <input type="number" step="0.01" id="amount" name="amount" required/>
+    <br/>
+    <button type="submit">Create Transfer</button>
+</form>
+{{end}}
