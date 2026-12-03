@@ -112,6 +112,6 @@ select {
 /* Transfer form button styling */
 form button {
     width: 100%;
-    height: 6em; /* double the 3em height used for inputs/selects */
+    height: 2em; /* reduced from 6em to ~1/3 of original size */
     font-size: inherit;
 }
