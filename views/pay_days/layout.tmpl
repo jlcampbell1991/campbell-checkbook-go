@@ -1,10 +1,12 @@
 {{define "pay_days_layout"}}
 <table class="pay-days">
-    <tr><th>Date</th><th>Amount</th></tr>
+    <tr><th>Date</th><th>Amount</th><th>Edit</th><th>Delete</th></tr>
     {{range .}}
     <tr>
         <td>{{DateFormat .Date}}</td>
         <td class="{{IsWithdrawal .Amount}}">{{Format .Amount}}</td>
+        <td><a href="/pay-day-deposits/{{.ID}}/edit?line-item-id={{.LineItemID}}">Edit</a></td>
+        <td><a href="/pay-day-deposits/{{.ID}}/delete?line-item-id={{.LineItemID}}" onclick="return confirm('Are you sure?')">Delete</a></td>
     </tr>
     {{end}}
 </table>
