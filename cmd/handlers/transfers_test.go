@@ -21,13 +21,67 @@ func parseTemplates() *template.Template {
 	return tmpl
 }
 
+type mockTxRepo struct {
+	CreateFn                func(context.Context, domain.Transaction) (string, error)
+	GetLineItemFn           func(context.Context, string) (domain.LineItem, error)
+	UpdateLineItemBalanceFn func(context.Context, string, float64) error
+}
+
+func (m *mockTxRepo) Create(ctx context.Context, tx domain.Transaction) (string, error) {
+	if m.CreateFn != nil {
+		return m.CreateFn(ctx, tx)
+	}
+	return "", nil
+}
+
+func (m *mockTxRepo) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
+	if m.GetLineItemFn != nil {
+		return m.GetLineItemFn(ctx, id)
+	}
+	return domain.LineItem{}, nil
+}
+
+func (m *mockTxRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
+	if m.UpdateLineItemBalanceFn != nil {
+		return m.UpdateLineItemBalanceFn(ctx, id, bal)
+	}
+	return nil
+}
+
+// Additional methods to satisfy TransactionRepo interface
+func (m *mockTxRepo) Index(page int) ([]domain.Transaction, error) { return nil, nil }
+func (m *mockTxRepo) Show(ctx context.Context, id string) (domain.Transaction, error) { return domain.Transaction{}, nil }
+func (m *mockTxRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
+func (m *mockTxRepo) Delete(ctx context.Context, id string) error { return nil }
+
 func TestTransferNewForm(t *testing.T) {
 	tmpl := parseTemplates()
 	mockRepo := &db.MockTransferRepo{}
 	mockLineItemRepo := &db.MockLineItemRepo{ListActiveFn: func(ctx context.Context) ([]domain.LineItem, error) {
 		return []domain.LineItem{{ID: "abc123", Name: "Source", Balance: nil}, {ID: "def456", Name: "Dest", Balance: nil}}, nil
 	}}
-	r := TransferRoutes(tmpl, mockRepo, mockLineItemRepo)
+	// Mock transaction repo with counters
+	createCalls := 0
+	updateCalls := 0
+	mockTxRepo := &mockTxRepo{
+		CreateFn: func(ctx context.Context, tx domain.Transaction) (string, error) {
+			createCalls++
+			return "tx-id", nil
+		},
+		GetLineItemFn: func(ctx context.Context, id string) (domain.LineItem, error) {
+			if id == "src1" {
+				bal := 100.0
+				return domain.LineItem{ID: id, Name: "Source", Balance: &bal, AccountID: "acct1"}, nil
+			}
+			bal := 50.0
+			return domain.LineItem{ID: id, Name: "Dest", Balance: &bal, AccountID: "acct2"}, nil
+		},
+		UpdateLineItemBalanceFn: func(ctx context.Context, id string, bal float64) error {
+			updateCalls++
+			return nil
+		},
+	}
+	r := TransferRoutes(tmpl, mockRepo, mockLineItemRepo, mockTxRepo)
 
 	req := httptest.NewRequest(http.MethodGet, "/new?line-item-id=abc123", nil)
 	w := httptest.NewRecorder()
@@ -53,7 +107,28 @@ func TestTransferCreateSuccess(t *testing.T) {
 	mockLineItemRepo := &db.MockLineItemRepo{ListActiveFn: func(ctx context.Context) ([]domain.LineItem, error) {
 		return []domain.LineItem{{ID: "abc123", Name: "Source", Balance: nil}, {ID: "def456", Name: "Dest", Balance: nil}}, nil
 	}}
-	r := TransferRoutes(tmpl, mockRepo, mockLineItemRepo)
+	// Mock transaction repo with counters
+	createCalls := 0
+	updateCalls := 0
+	mockTxRepo := &mockTxRepo{
+		CreateFn: func(ctx context.Context, tx domain.Transaction) (string, error) {
+			createCalls++
+			return "tx-id", nil
+		},
+		GetLineItemFn: func(ctx context.Context, id string) (domain.LineItem, error) {
+			if id == "src1" {
+				bal := 100.0
+				return domain.LineItem{ID: id, Name: "Source", Balance: &bal, AccountID: "acct1"}, nil
+			}
+			bal := 50.0
+			return domain.LineItem{ID: id, Name: "Dest", Balance: &bal, AccountID: "acct2"}, nil
+		},
+		UpdateLineItemBalanceFn: func(ctx context.Context, id string, bal float64) error {
+			updateCalls++
+			return nil
+		},
+	}
+	r := TransferRoutes(tmpl, mockRepo, mockLineItemRepo, mockTxRepo)
 
 	form := url.Values{}
 	form.Set("source_line_item_id", "src1")
@@ -78,6 +153,13 @@ func TestTransferCreateSuccess(t *testing.T) {
 	if capturedAmount != 12.34 {
 		t.Fatalf("amount not parsed correctly, got %f", capturedAmount)
 	}
+	// Verify transaction creation and balance updates.
+	if createCalls != 2 {
+		t.Fatalf("expected 2 transaction creates, got %d", createCalls)
+	}
+	if updateCalls != 2 {
+		t.Fatalf("expected 2 balance updates, got %d", updateCalls)
+	}
 }
 
 func TestTransferCreateValidation(t *testing.T) {
@@ -86,7 +168,28 @@ func TestTransferCreateValidation(t *testing.T) {
 	mockLineItemRepo := &db.MockLineItemRepo{ListActiveFn: func(ctx context.Context) ([]domain.LineItem, error) {
 		return []domain.LineItem{{ID: "abc123", Name: "Source", Balance: nil}, {ID: "def456", Name: "Dest", Balance: nil}}, nil
 	}}
-	r := TransferRoutes(tmpl, mockRepo, mockLineItemRepo)
+	// Mock transaction repo with counters
+	createCalls := 0
+	updateCalls := 0
+	mockTxRepo := &mockTxRepo{
+		CreateFn: func(ctx context.Context, tx domain.Transaction) (string, error) {
+			createCalls++
+			return "tx-id", nil
+		},
+		GetLineItemFn: func(ctx context.Context, id string) (domain.LineItem, error) {
+			if id == "src1" {
+				bal := 100.0
+				return domain.LineItem{ID: id, Name: "Source", Balance: &bal, AccountID: "acct1"}, nil
+			}
+			bal := 50.0
+			return domain.LineItem{ID: id, Name: "Dest", Balance: &bal, AccountID: "acct2"}, nil
+		},
+		UpdateLineItemBalanceFn: func(ctx context.Context, id string, bal float64) error {
+			updateCalls++
+			return nil
+		},
+	}
+	r := TransferRoutes(tmpl, mockRepo, mockLineItemRepo, mockTxRepo)
 
 	cases := []struct {
 		name   string
