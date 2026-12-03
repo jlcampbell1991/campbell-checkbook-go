@@ -58,11 +58,11 @@ func (r *PayDayRepository) GetDeposits(ctx context.Context, payDayID string) ([]
 	LineItemName string
 }, error) {
 	const query = `
-SELECT deps.id, deps.line_item_id, deps.amount, deps.date, li.name
+SELECT deps.id, deps.line_item_id, deps.amount, deps.created_at, li.name
 FROM checkbook_pay_day_deposits deps
 JOIN checkbook_line_items li ON deps.line_item_id = li.id
 WHERE deps.pay_day_id = $1
-ORDER BY deps.date DESC`
+ORDER BY deps.created_at DESC`
 	rows, err := r.Pool.Query(ctx, query, payDayID)
 	if err != nil {
 		return nil, err
