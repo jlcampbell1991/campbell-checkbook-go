@@ -1,13 +1,23 @@
 {{define "pay_days_layout"}}
-<table class="pay-days">
-    <tr><th>Date</th><th>Amount</th><th>Edit</th><th>Delete</th></tr>
-    {{range .}}
-    <tr>
-        <td>{{DateFormat .Date}}</td>
-        <td class="{{IsWithdrawal .Amount}}">{{Format .Amount}}</td>
-        <td><a href="/pay-day-deposits/{{.ID}}/edit?line-item-id={{.LineItemID}}">Edit</a></td>
-        <td><a href="/pay-day-deposits/{{.ID}}/delete?line-item-id={{.LineItemID}}" onclick="return confirm('Are you sure?')">Delete</a></td>
-    </tr>
-    {{end}}
-</table>
+  <div class='tables'>
+      <h3>Pay Day Deposits</h3>
+      <table class='rows'>
+          <tr>
+              <th>Pay Day</th>
+              <th>Line Item</th>
+              <th>Amount</th>
+              <th></th>
+              <th></th>
+          </tr>
+          {{range .}}
+          <tr>
+              <td><a href="/pay-days/{{.PayDayID}}">{{.PayDayName}}</a></td>
+              <td><a href="/line-items/{{.LineItemID}}">{{.LineItemName}}</a></td>
+              <td class="{{IsWithdrawal .Amount}}">{{Format .Amount}}</td>
+              <td><a href="/pay-day-deposits/{{.ID}}/edit">Edit</a></td>
+              <td><a href="/pay-day-deposits/{{.ID}}/delete" onclick="return confirm('Are you sure?')">Delete</a></td>
+          </tr>
+          {{end}}
+      </table>
+  </div>
 {{end}}
