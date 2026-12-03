@@ -26,6 +26,7 @@ func PayDayRoutes(t *template.Template, repo PayDayRepo) chi.Router {
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		payDays, err := repo.Index(r.Context())
 		if err != nil {
+			log.Printf("pay day index error: %v", err)
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -59,6 +60,7 @@ func PayDayRoutes(t *template.Template, repo PayDayRepo) chi.Router {
 		}
 		deposits, err := repo.GetDeposits(r.Context(), id)
 		if err != nil {
+			log.Printf("pay day deposits retrieval error for id %s: %v", id, err)
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -67,9 +69,9 @@ func PayDayRoutes(t *template.Template, repo PayDayRepo) chi.Router {
 			total += d.Amount
 		}
 		data := struct {
-			Title         string
-			PayDay        domain.PayDay
-			Deposits      []struct {
+			Title    string
+			PayDay   domain.PayDay
+			Deposits []struct {
 				domain.PayDayDeposit
 				LineItemName string
 			}
