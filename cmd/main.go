@@ -121,6 +121,9 @@ func main() {
 	})
 
 	r.Mount("/line-items", handlers.LineItemRoutes(tmpl, lineItemRepo))
+	// Pay Day Deposit routes
+	payDayRepo := db.NewStubPayDayRepo()
+	r.Mount("/pay-day-deposits", handlers.PayDayDepositRoutes(tmpl, payDayRepo))
 
 	config.Load()
 
