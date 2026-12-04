@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+	"github.com/google/uuid"
 )
 
 type AccountRepository struct {
@@ -98,4 +99,11 @@ func (r *AccountRepository) GetTransactions(ctx context.Context, id string, page
 // GetDislocated returns dislocated transactions for an account (stub implementation).
 func (r *AccountRepository) GetDislocated(ctx context.Context, id string) ([]domain.Transaction, error) {
 	return nil, fmt.Errorf("not implemented")
+}
+
+// Insert creates a new account with the given name and returns its ID.
+func (r *AccountRepository) Insert(ctx context.Context, name string) (string, error) {
+	// Stub: generate UUID, no DB write.
+	id := uuid.New().String()
+	return id, nil
 }

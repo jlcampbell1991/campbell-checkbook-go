@@ -19,6 +19,7 @@ type AccountRepository interface {
 	Destroy(ctx context.Context, id string) error
 	GetTransactions(ctx context.Context, id string, page int) ([]domain.Transaction, error)
 	GetDislocated(ctx context.Context, id string) ([]domain.Transaction, error)
+	Insert(ctx context.Context, name string) (string, error)
 }
 
 type AccountsHandler struct {
@@ -167,8 +168,16 @@ func (h *AccountsHandler) create(w http.ResponseWriter, r *http.Request) {
         http.Error(w, "bad request", http.StatusBadRequest)
         return
     }
-    // In a full implementation we'd call repo.Insert here.
-    // For now just redirect to home.
+    name := r.FormValue("name")
+    if name == "" {
+        http.Error(w, "name required", http.StatusBadRequest)
+        return
+    }
+    if _, err := h.repo.Insert(r.Context(), name); err != nil {
+        log.Printf("account insert error: %v", err)
+        http.Error(w, "failed to create account", http.StatusInternalServerError)
+        return
+    }
     http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

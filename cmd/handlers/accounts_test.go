@@ -73,6 +73,11 @@ func (m *mockRepo) Destroy(ctx context.Context, id string) error {
 	return nil
 }
 
+func (m *mockRepo) Insert(ctx context.Context, name string) (string, error) {
+	// Stub: pretend we inserted and return a fake ID.
+	return "new-id", nil
+}
+
 func TestAccountsIndexHandler(t *testing.T) {
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "DateFormat": domain.DateFormat, "Number": domain.Number}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
