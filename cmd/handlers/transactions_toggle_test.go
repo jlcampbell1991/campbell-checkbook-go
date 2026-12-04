@@ -35,7 +35,11 @@ func (m *mockToggleRepo) Update(ctx context.Context, tx domain.Transaction) erro
 func (m *mockToggleRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
 	return nil
 }
-func (m *mockToggleRepo) Delete(ctx context.Context, id string) error { return nil }
+func (m *mockToggleRepo) DeleteByID(ctx context.Context, id string) error { return nil }
+
+func (m *mockToggleRepo) FindByTransferID(ctx context.Context, transferID string) ([]domain.Transaction, error) {
+	return nil, nil
+}
 
 func TestToggleReconciledHandler(t *testing.T) {
 	// initial transaction not reconciled

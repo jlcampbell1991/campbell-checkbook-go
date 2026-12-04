@@ -196,7 +196,7 @@ func (r *LineItemRepository) ListActive(ctx context.Context) ([]domain.LineItem,
 // DeleteTransaction removes a transaction belonging to this line item.
 func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
 	// Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.
-	return r.txRepo.Delete(ctx, txID)
+	return r.txRepo.DeleteByID(ctx, txID)
 }
 
 // Insert creates a new line item and returns its ID.
