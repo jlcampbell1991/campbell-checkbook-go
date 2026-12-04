@@ -1,0 +1,7 @@
+{{define "pay_days_get_paid"}}
+<h2>Get Paid – {{.PayDay.Name}}</h2>
+<p>Expected Total: {{Format .PayDay.Total}}</p>
+<form action="/pay-days/{{.PayDay.ID}}/pay" method="post">
+    <button type="submit">Mark as Paid</button>
+</form>
+{{end}}

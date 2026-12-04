@@ -107,3 +107,10 @@ func (r *PayDayRepository) InsertDeposit(ctx context.Context, dep domain.PayDayD
 	// In a real implementation, you'd insert into DB.
 	return id, nil
 }
+
+// MarkPaid sets the active flag to false for the given pay day ID.
+func (r *PayDayRepository) MarkPaid(ctx context.Context, id string) error {
+	const upd = `UPDATE checkbook_pay_days SET active = false WHERE id = $1`
+	_, err := r.Pool.Exec(ctx, upd, id)
+	return err
+}

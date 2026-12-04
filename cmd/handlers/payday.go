@@ -18,6 +18,7 @@ type PayDayRepo interface {
 		domain.PayDayDeposit
 		LineItemName string
 	}, error)
+	MarkPaid(ctx context.Context, id string) error
 }
 
 // PayDayRoutes registers routes for pay day related pages.
@@ -95,6 +96,46 @@ func PayDayRoutes(t *template.Template, repo PayDayRepo) chi.Router {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+	})
+	// Get Paid page
+	r.Get("/{id}/get-paid", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		id := chi.URLParam(r, "id")
+		pd, err := repo.Show(ctx, id)
+		if err != nil {
+			http.Error(w, "pay day not found", http.StatusNotFound)
+			return
+		}
+		data := struct {
+			Title  string
+			PayDay domain.PayDay
+			Body   template.HTML
+		}{
+			Title:  "Get Paid – " + pd.Name,
+			PayDay: pd,
+		}
+		var bodyBuf bytes.Buffer
+		if err := t.ExecuteTemplate(&bodyBuf, "pay_days_get_paid", data); err != nil {
+			log.Printf("get-paid template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		data.Body = template.HTML(bodyBuf.String())
+		if err := t.ExecuteTemplate(w, "application.tmpl", data); err != nil {
+			log.Printf("layout template error: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
+	// Mark Pay Day as paid
+	r.Post("/{id}/pay", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		id := chi.URLParam(r, "id")
+		if err := repo.MarkPaid(ctx, id); err != nil {
+			log.Printf("mark paid error: %v", err)
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		http.Redirect(w, r, "/pay-days", http.StatusSeeOther)
 	})
 	return r
 }
