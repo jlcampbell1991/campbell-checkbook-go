@@ -133,10 +133,12 @@ SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_bala
 // GetPayDayDeposits returns a slice of pay day deposits for the line item.
 func (r *LineItemRepository) GetPayDayDeposits(ctx context.Context, lineItemID string) ([]domain.PayDayDeposit, error) {
 	const query = `
-SELECT id, line_item_id, amount, created_at
-  FROM checkbook_pay_day_deposits
- WHERE line_item_id = $1
- ORDER BY created_at DESC`
+SELECT deps.id, deps.pay_day_id, pd.name, deps.line_item_id, li.name, deps.amount, deps.created_at
+  FROM checkbook_pay_day_deposits deps
+  JOIN checkbook_pay_days pd   ON deps.pay_day_id = pd.id
+  JOIN checkbook_line_items li ON deps.line_item_id = li.id
+ WHERE deps.line_item_id = $1
+ ORDER BY deps.created_at DESC`
 
 	rows, err := r.Pool.Query(ctx, query, lineItemID)
 	if err != nil {
@@ -148,9 +150,13 @@ SELECT id, line_item_id, amount, created_at
 	for rows.Next() {
 		var d domain.PayDayDeposit
 		var dateStr string
-		if err := rows.Scan(&d.ID, &d.LineItemID, &d.Amount, &dateStr); err != nil {
+		var payDayID, payDayName, lineItemName string
+		if err := rows.Scan(&d.ID, &payDayID, &payDayName, &d.LineItemID, &lineItemName, &d.Amount, &dateStr); err != nil {
 			return nil, err
 		}
+		d.PayDayID = payDayID
+		d.PayDayName = payDayName
+		d.LineItemName = lineItemName
 		if dt, err := parseDate(dateStr); err != nil {
 			return nil, fmt.Errorf("parse date %q: %w", dateStr, err)
 		} else {
