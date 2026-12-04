@@ -104,8 +104,8 @@ func (r *TransactionRepository) Create(ctx context.Context, tx domain.Transactio
 	id := uuid.New().String()
 	now := time.Now().Format(time.RFC3339)
 	_, err := r.Pool.Exec(ctx, `INSERT INTO checkbook_transactions 
-        (memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, id, created_at, updated_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        (memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, transfer_id, id, created_at, updated_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
 		tx.Memo,
 		tx.Amount,
 		tx.Date.Format(time.RFC3339),
@@ -116,6 +116,7 @@ func (r *TransactionRepository) Create(ctx context.Context, tx domain.Transactio
 		tx.LineItemID,
 		tx.AccountID,
 		tx.LocationID,
+		tx.TransferID,
 		id,
 		now,
 		now,
