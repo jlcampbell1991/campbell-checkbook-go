@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -171,6 +172,9 @@ func (r *TransactionRepository) Show(ctx context.Context, id string) (domain.Tra
 	if err := row.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category, &tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID, &tx.TransferID); err != nil {
 		return domain.Transaction{}, err
 	}
+
+	log.Printf("transfer_id: %s", tx.TransferID)
+
 	if dateStr != "" {
 		if parsed, err := time.Parse(time.RFC3339, dateStr); err == nil {
 			tx.Date = parsed
