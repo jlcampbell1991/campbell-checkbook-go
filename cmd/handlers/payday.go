@@ -106,7 +106,7 @@ func PayDayRoutes(t *template.Template, pdRepo PayDayRepo, txRepo *db.Transactio
 	return r
 }
 
-func getPaidHandler(w http.ResponseWriter, r *http.Request, tmpl *template.Template, pdRepo PayDayRepo, txRepo *db.TransactionRepository) {
+func getPaidHandler(w http.ResponseWriter, r *http.Request, tmpl *template.Template, pdRepo PayDayRepo, txRepo TransactionRepo) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 
@@ -148,7 +148,7 @@ func getPaidHandler(w http.ResponseWriter, r *http.Request, tmpl *template.Templ
 			Category:        "deposit",
 			LineItemID:      d.LineItemID,
 			AccountID:       "",
-			Reconciled:      false,
+			Reconciled:      true, // Pay Day transactions are automatically reconciled
 			LineItem:        li.Name,
 			LineItemBalance: newBal,
 		}
