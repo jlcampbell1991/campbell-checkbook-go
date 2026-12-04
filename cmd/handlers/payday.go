@@ -165,5 +165,5 @@ func getPaidHandler(w http.ResponseWriter, r *http.Request, tmpl *template.Templ
 			return
 		}
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/transactions", http.StatusSeeOther)
 }

@@ -62,7 +62,7 @@ func TestGetPaidHandler_NoDepositsRedirect(t *testing.T) {
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("expected status %d, got %d", http.StatusSeeOther, w.Code)
 	}
-	if loc := w.Header().Get("Location"); loc != "/" {
+	if loc := w.Header().Get("Location"); loc != "/transactions" {
 		t.Fatalf("expected redirect to '/', got %s", loc)
 	}
 }
