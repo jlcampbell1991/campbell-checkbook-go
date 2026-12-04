@@ -35,6 +35,8 @@ func NewAccountsHandler(repo AccountRepository, tmpl *template.Template) *Accoun
 func (h *AccountsHandler) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Get("/", h.index)
+	r.Get("/accounts/new", h.new)
+	r.Post("/accounts", h.create)
 	r.Get("/accounts/{id}", h.show)
 	r.Get("/accounts/{id}/delete", h.delete)
 	return r
@@ -141,12 +143,49 @@ func (h *AccountsHandler) show(w http.ResponseWriter, r *http.Request) {
 
 // delete handles GET "/accounts/{id}/delete" to remove the account.
 func (h *AccountsHandler) delete(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	id := chi.URLParam(r, "id")
-	if err := h.repo.Destroy(ctx, id); err != nil {
-		log.Printf("failed to delete account %s: %v", id, err)
-		http.Error(w, "failed to delete account", http.StatusInternalServerError)
-		return
-	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+    ctx := r.Context()
+    id := chi.URLParam(r, "id")
+    if err := h.repo.Destroy(ctx, id); err != nil {
+        log.Printf("failed to delete account %s: %v", id, err)
+        http.Error(w, "failed to delete account", http.StatusInternalServerError)
+        return
+    }
+    http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// new renders a form to create a new account.
+func (h *AccountsHandler) new(w http.ResponseWriter, r *http.Request) {
+    data := struct {
+        Title string
+    }{Title: "New Account"}
+    h.renderPage(w, "accounts_form.tmpl", data)
+}
+
+// create processes the new account form submission.
+func (h *AccountsHandler) create(w http.ResponseWriter, r *http.Request) {
+    if err := r.ParseForm(); err != nil {
+        http.Error(w, "bad request", http.StatusBadRequest)
+        return
+    }
+    // In a full implementation we'd call repo.Insert here.
+    // For now just redirect to home.
+    http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// renderPage is a helper used by other handlers.
+func (h *AccountsHandler) renderPage(w http.ResponseWriter, tmplName string, data interface{}) {
+    var body bytes.Buffer
+    if err := h.tmpl.ExecuteTemplate(&body, tmplName, data); err != nil {
+        log.Printf("template error %s: %v", tmplName, err)
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    page := struct {
+        Title string
+        Body  template.HTML
+    }{Title: data.(struct{Title string}).Title, Body: template.HTML(body.String())}
+    if err := h.tmpl.ExecuteTemplate(w, "application.tmpl", page); err != nil {
+        log.Printf("layout error: %v", err)
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+    }
 }
