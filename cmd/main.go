@@ -141,7 +141,7 @@ func main() {
 
 	// Pay Days routes
 	payDayRepo := db.NewPayDayRepository(pool)
-	r.Mount("/pay-days", handlers.PayDayRoutes(tmpl, payDayRepo))
+	r.Mount("/pay-days", handlers.PayDayRoutes(tmpl, payDayRepo, db.NewTransactionRepository(pool)))
 	// Pay Day Deposits routes
 	r.Mount("/pay-day-deposits", handlers.PayDayDepositRoutes(tmpl, payDayRepo, lineItemRepo))
 	// Nested "new transaction" route used by the UI.
