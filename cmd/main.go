@@ -61,6 +61,9 @@ func main() {
 
 	// Initialize line items handler and mount routes
 	lineItemRepo := db.NewLineItemRepository(pool)
+	// Initialize PayDay repository and mount routes
+	payDayRepo := db.NewPayDayRepository(pool)
+	accountRepo := db.NewAccountRepository(pool)
 
 	// GET – render the new line‑item form
 	r.Get("/accounts/{account_id}/line-items/new", func(w http.ResponseWriter, r *http.Request) {
@@ -135,6 +138,8 @@ func main() {
 
 	// Mount transactions routes (including nested routes).
 	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
+	// Mount PayDay routes (CRUD UI)
+	r.Mount("/pay-days", handlers.PayDayRoutes(tmpl, payDayRepo, accountRepo))
 	// Nested "new transaction" route used by the UI.
 	r.Get("/accounts/{account_id}/line-items/{line_item_id}/transactions/new", func(w http.ResponseWriter, r *http.Request) {
 		accountID := chi.URLParam(r, "account_id")

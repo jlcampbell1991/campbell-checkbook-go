@@ -1,0 +1,15 @@
+{{define "pay_days_show.tmpl"}}
+<h2>{{.Title}}</h2>
+<p>Name: {{.PayDay.Name}}</p>
+<p>Total: ${{.PayDay.Total}}</p>
+<p>Account ID: {{.PayDay.AccountID}}</p>
+<a href="/pay-days/{{.PayDay.ID}}/edit">Edit</a>
+<h3>Deposits</h3>
+<ul>
+{{range .Deposits}}
+    <li>{{.LineItemName}}: ${{.Amount}} on {{.Date.Format "2006-01-02"}}</li>
+{{else}}
+    <li>No deposits.</li>
+{{end}}
+</ul>
+{{end}}

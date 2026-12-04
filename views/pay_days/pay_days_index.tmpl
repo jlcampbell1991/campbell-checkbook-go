@@ -1,0 +1,11 @@
+{{define "pay_days_index.tmpl"}}
+<h2>{{.Title}}</h2>
+<a href="/pay-days/new">Add New Pay Day</a>
+<ul>
+{{range .PayDays}}
+    <li><a href="/pay-days/{{.ID}}">{{.Name}} – ${{.Total}}</a></li>
+{{else}}
+    <li>No pay days available.</li>
+{{end}}
+</ul>
+{{end}}
