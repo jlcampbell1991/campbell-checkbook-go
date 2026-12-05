@@ -1,0 +1,13 @@
+{{define "pay_days_form.tmpl"}}
+<h2>{{.Title}}</h2>
+<form method="{{.Method}}" action="{{.Action}}">
+    Name: <input type="text" name="name" value="{{if .PayDay}}{{.PayDay.Name}}{{end}}" required><br>
+    Total: <input type="number" step="any" name="total" value="{{if .PayDay}}{{.PayDay.Total}}{{end}}" required><br>
+    Account: <select name="account" required>
+        {{range .Accounts}}
+            <option value="{{.ID}}" {{if $.PayDay}} {{if eq $.PayDay.AccountID .ID}}selected{{end}} {{end}}>{{.Name}}</option>
+        {{end}}
+    </select><br>
+    <button type="submit" style="width:100%;">Save</button>
+</form>
+{{end}}

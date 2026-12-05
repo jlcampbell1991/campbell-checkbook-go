@@ -17,7 +17,9 @@ type MockPayDayRepo struct {
 		domain.PayDayDeposit
 		LineItemName string
 	}, error)
-	IndexFn func(ctx context.Context) ([]domain.PayDay, error)
+	IndexFn  func(ctx context.Context) ([]domain.PayDay, error)
+	InsertFn func(ctx context.Context, req *domain.PayDayReq) (*domain.PayDay, error)
+	UpdateFn func(ctx context.Context, req *domain.PayDayReq, id string) (*domain.PayDay, error)
 }
 
 func (m *MockPayDayRepo) Index(ctx context.Context) ([]domain.PayDay, error) { return m.IndexFn(ctx) }
@@ -29,6 +31,20 @@ func (m *MockPayDayRepo) GetDeposits(ctx context.Context, id string) ([]struct {
 	LineItemName string
 }, error) {
 	return m.GetDepositsFn(ctx, id)
+}
+
+func (m *MockPayDayRepo) Insert(ctx context.Context, req *domain.PayDayReq) (*domain.PayDay, error) {
+	if m.InsertFn != nil {
+		return m.InsertFn(ctx, req)
+	}
+	return nil, nil
+}
+
+func (m *MockPayDayRepo) Update(ctx context.Context, req *domain.PayDayReq, id string) (*domain.PayDay, error) {
+	if m.UpdateFn != nil {
+		return m.UpdateFn(ctx, req, id)
+	}
+	return nil, nil
 }
 
 func TestGetPaidHandler_NoDepositsRedirect(t *testing.T) {
