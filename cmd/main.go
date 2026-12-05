@@ -17,12 +17,21 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/cmd/handlers"
-	"github.com/jlcampbell1991/campbell-checkbook-go/internal/config"
+
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/db"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	// Load environment file (custom or default) before any other init.
+	envPath := ".env"
+	if len(os.Args) > 1 {
+		envPath = os.Args[1]
+	}
+	if err := godotenv.Load(envPath); err != nil {
+		log.Fatalf("failed to load env file %s: %v", envPath, err)
+	}
 	// Load DB configuration from environment (and .env file if present)
 	cfg := db.Load()
 	dsn := db.BuildPostgresURL(cfg)
@@ -126,7 +135,7 @@ func main() {
 	// Transfer routes for creating new transfers between line items.
 	r.Mount("/transfers", handlers.TransferRoutes(tmpl, db.NewTransferRepository(pool), lineItemRepo, db.NewTransactionRepository(pool)))
 
-	config.Load()
+	// config.Load() removed – env loaded earlier
 
 	// Serve static assets (CSS and JS)
 	stylesDir := http.Dir(filepath.Join("static", "stylesheets"))
