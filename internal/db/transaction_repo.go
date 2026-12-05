@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -104,8 +105,8 @@ func (r *TransactionRepository) Create(ctx context.Context, tx domain.Transactio
 	id := uuid.New().String()
 	now := time.Now().Format(time.RFC3339)
 	_, err := r.Pool.Exec(ctx, `INSERT INTO checkbook_transactions 
-        (memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, id, created_at, updated_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        (memo, amount, date, category, reconciled, line_item, line_item_balance, line_item_id, account_id, location_id, transfer_id, id, created_at, updated_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
 		tx.Memo,
 		tx.Amount,
 		tx.Date.Format(time.RFC3339),
@@ -116,6 +117,7 @@ func (r *TransactionRepository) Create(ctx context.Context, tx domain.Transactio
 		tx.LineItemID,
 		tx.AccountID,
 		tx.LocationID,
+		tx.TransferID,
 		id,
 		now,
 		now,
@@ -163,17 +165,16 @@ func (r *TransactionRepository) DeleteByID(ctx context.Context, id string) error
 // Show returns a transaction by ID.
 func (r *TransactionRepository) Show(ctx context.Context, id string) (domain.Transaction, error) {
 	var (
-		tx          domain.Transaction
-		dateStr     string
-		lineItemBal sql.NullFloat64
+		tx      domain.Transaction
+		dateStr string
 	)
-	row := r.Pool.QueryRow(ctx, `SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id FROM checkbook_transactions WHERE id=$1`, id)
-	if err := row.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category, &tx.LineItemID, &tx.LineItem, &lineItemBal, &tx.Reconciled, &tx.AccountID, &tx.LocationID); err != nil {
+	row := r.Pool.QueryRow(ctx, `SELECT id, date, memo, amount, category, line_item_id, line_item, line_item_balance, reconciled, account_id, location_id, transfer_id FROM checkbook_transactions WHERE id=$1`, id)
+	if err := row.Scan(&tx.ID, &dateStr, &tx.Memo, &tx.Amount, &tx.Category, &tx.LineItemID, &tx.LineItem, &tx.LineItemBalance, &tx.Reconciled, &tx.AccountID, &tx.LocationID, &tx.TransferID); err != nil {
 		return domain.Transaction{}, err
 	}
-	if lineItemBal.Valid {
-		tx.LineItemBalance = lineItemBal.Float64
-	}
+
+	log.Printf("transfer_id: %s", tx.TransferID)
+
 	if dateStr != "" {
 		if parsed, err := time.Parse(time.RFC3339, dateStr); err == nil {
 			tx.Date = parsed
