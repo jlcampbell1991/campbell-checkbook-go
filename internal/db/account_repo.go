@@ -3,9 +3,9 @@ package db
 import (
 	"context"
 	"database/sql"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
-	"github.com/google/uuid"
 )
 
 type AccountRepository struct {

@@ -104,4 +104,3 @@ func (h *AccountsHandler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
-

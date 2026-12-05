@@ -3,11 +3,11 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"fmt"
 
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
