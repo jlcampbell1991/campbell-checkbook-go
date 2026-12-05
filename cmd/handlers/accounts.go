@@ -19,6 +19,7 @@ type AccountRepository interface {
 	Destroy(ctx context.Context, id string) error
 	GetTransactions(ctx context.Context, id string, page int) ([]domain.Transaction, error)
 	GetDislocated(ctx context.Context, id string) ([]domain.Transaction, error)
+	Insert(ctx context.Context, a domain.Account) (string, error)
 }
 
 type AccountsHandler struct {
@@ -35,8 +36,10 @@ func NewAccountsHandler(repo AccountRepository, tmpl *template.Template) *Accoun
 func (h *AccountsHandler) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Get("/", h.index)
+	r.Get("/accounts/new", h.new) // render the new‑account form
 	r.Get("/accounts/{id}", h.show)
 	r.Get("/accounts/{id}/delete", h.delete)
+	r.Post("/accounts", h.create) // handle form submission
 	return r
 }
 
@@ -149,6 +152,35 @@ func (h *AccountsHandler) delete(w http.ResponseWriter, r *http.Request) {
 	if err := h.repo.Destroy(ctx, id); err != nil {
 		log.Printf("failed to delete account %s: %v", id, err)
 		http.Error(w, "failed to delete account", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// new renders the form for creating a new account.
+func (h *AccountsHandler) new(w http.ResponseWriter, r *http.Request) {
+	// Render the accounts_add template with empty data.
+	if err := h.tmpl.ExecuteTemplate(w, "accounts_add", struct{}{}); err != nil {
+		log.Printf("template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// create handles the POST form submission to create a new account.
+func (h *AccountsHandler) create(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+	name := r.FormValue("name")
+	if name == "" {
+		http.Error(w, "name is required", http.StatusBadRequest)
+		return
+	}
+	acc := domain.Account{Name: name}
+	if _, err := h.repo.Insert(r.Context(), acc); err != nil {
+		log.Printf("failed to insert account: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
