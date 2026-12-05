@@ -3,9 +3,11 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 
 type mockRepo struct {
 	destroyCalled bool
+	InsertFn      func(ctx context.Context, a domain.Account) (string, error)
 }
 
 func (m *mockRepo) Index(ctx context.Context) ([]domain.Account, error) {
@@ -71,6 +74,13 @@ func (m *mockRepo) GetDislocated(ctx context.Context, id string) ([]domain.Trans
 func (m *mockRepo) Destroy(ctx context.Context, id string) error {
 	m.destroyCalled = true
 	return nil
+}
+
+func (m *mockRepo) Insert(ctx context.Context, a domain.Account) (string, error) {
+	if m.InsertFn == nil {
+		return "", fmt.Errorf("Insert not implemented in mock")
+	}
+	return m.InsertFn(ctx, a)
 }
 
 func TestAccountsIndexHandler(t *testing.T) {
@@ -146,5 +156,71 @@ func TestAccountsDeleteHandler(t *testing.T) {
 	}
 	if !repo.destroyCalled {
 		t.Fatalf("destroy was not called on repository")
+	}
+}
+
+func TestAccountsNewHandler(t *testing.T) {
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "DateFormat": domain.DateFormat, "Number": domain.Number}
+	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
+	if err != nil {
+		t.Fatalf("failed to parse templates: %v", err)
+	}
+	repo := &mockRepo{}
+	handler := NewAccountsHandler(repo, tmpl)
+	r := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/accounts/new", nil)
+	handler.Router().ServeHTTP(r, req)
+	if r.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", r.Code)
+	}
+	body := r.Body.String()
+	if !bytes.Contains([]byte(body), []byte("<form")) {
+		t.Fatalf("response does not contain form tag: %s", body)
+	}
+	if !bytes.Contains([]byte(body), []byte("action=\"/accounts\"")) {
+		t.Fatalf("form action is not set to /accounts: %s", body)
+	}
+}
+
+func TestAccountsCreateHandler(t *testing.T) {
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "DateFormat": domain.DateFormat, "Number": domain.Number}
+	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
+	if err != nil {
+		t.Fatalf("failed to parse templates: %v", err)
+	}
+	repo := &mockRepo{InsertFn: func(ctx context.Context, a domain.Account) (string, error) {
+		if a.Name != "Test Account" {
+			t.Fatalf("unexpected account name: %s", a.Name)
+		}
+		return "new-id", nil
+	}}
+	handler := NewAccountsHandler(repo, tmpl)
+	r := httptest.NewRecorder()
+	form := "name=Test+Account"
+	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(form))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	handler.Router().ServeHTTP(r, req)
+	if r.Code != http.StatusSeeOther {
+		t.Fatalf("expected redirect status 303, got %d", r.Code)
+	}
+	if loc := r.Header().Get("Location"); loc != "/" {
+		t.Fatalf("expected redirect to '/', got %s", loc)
+	}
+}
+
+func TestAccountsCreateHandlerMissingName(t *testing.T) {
+	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "DateFormat": domain.DateFormat, "Number": domain.Number}
+	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
+	if err != nil {
+		t.Fatalf("failed to parse templates: %v", err)
+	}
+	repo := &mockRepo{}
+	handler := NewAccountsHandler(repo, tmpl)
+	r := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(""))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	handler.Router().ServeHTTP(r, req)
+	if r.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request, got %d", r.Code)
 	}
 }
