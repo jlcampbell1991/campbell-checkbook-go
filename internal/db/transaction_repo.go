@@ -156,9 +156,25 @@ func (r *TransactionRepository) Update(ctx context.Context, tx domain.Transactio
 	return err
 }
 
-// DeleteByID removes a transaction.
+// DeleteByID removes a transaction. If the transaction is part of a transfer (has a non‑empty transfer_id),
+// all transactions sharing that transfer_id are deleted instead of just the single row.
 func (r *TransactionRepository) DeleteByID(ctx context.Context, id string) error {
-	_, err := r.Pool.Exec(ctx, "DELETE FROM checkbook_transactions WHERE id=$1", id)
+	// First, retrieve the transfer_id for the given transaction.
+	var transferID sql.NullString
+	err := r.Pool.QueryRow(ctx, "SELECT transfer_id FROM checkbook_transactions WHERE id=$1", id).Scan(&transferID)
+	if err != nil {
+		// Propagate any error (including sql.ErrNoRows).
+		return err
+	}
+
+	// If a valid, non‑empty transfer_id exists, delete all rows sharing it.
+	if transferID.Valid && strings.TrimSpace(transferID.String) != "" {
+		_, err = r.Pool.Exec(ctx, "DELETE FROM checkbook_transactions WHERE transfer_id=$1", transferID.String)
+		return err
+	}
+
+	// Otherwise, delete only the specific transaction.
+	_, err = r.Pool.Exec(ctx, "DELETE FROM checkbook_transactions WHERE id=$1", id)
 	return err
 }
 
