@@ -14,6 +14,7 @@ import (
 // AccountRepository abstracts the data access for accounts.
 type AccountRepository interface {
 	Index(ctx context.Context) ([]domain.Account, error)
+	Insert(ctx context.Context, a domain.Account) (string, error)
 }
 type AccountsHandler struct {
 	repo AccountRepository
@@ -28,6 +29,8 @@ func NewAccountsHandler(repo AccountRepository, tmpl *template.Template) *Accoun
 // Router returns a chi router with the accounts routes.
 func (h *AccountsHandler) Router() http.Handler {
 	r := chi.NewRouter()
+	r.Get("/new", h.new)
+	r.Post("/", h.create)
 	r.Get("/", h.index)
 	return r
 }
@@ -61,3 +64,44 @@ func (h *AccountsHandler) index(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
+
+// new renders the new account form.
+func (h *AccountsHandler) new(w http.ResponseWriter, r *http.Request) {
+	data := struct{ Title string }{Title: "New Account"}
+	var body bytes.Buffer
+	if err := h.tmpl.ExecuteTemplate(&body, "accounts_add.tmpl", data); err != nil {
+		log.Printf("accounts add template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	page := struct {
+		Title string
+		Body  template.HTML
+	}{Title: data.Title, Body: template.HTML(body.String())}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := h.tmpl.ExecuteTemplate(w, "application.tmpl", page); err != nil {
+		log.Printf("layout template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// create handles the POST form submission to create a new account.
+func (h *AccountsHandler) create(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+	name := r.FormValue("name")
+	if name == "" {
+		http.Error(w, "name is required", http.StatusBadRequest)
+		return
+	}
+	acc := domain.Account{Name: name}
+	if _, err := h.repo.Insert(r.Context(), acc); err != nil {
+		log.Printf("account insert error: %v", err)
+		http.Error(w, "failed to create account", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+

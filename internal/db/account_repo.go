@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+	"github.com/google/uuid"
 )
 
 type AccountRepository struct {
@@ -77,4 +78,15 @@ func (r *AccountRepository) Index(ctx context.Context) ([]domain.Account, error)
 		return nil, err
 	}
 	return accounts, nil
+}
+
+// Insert creates a new account and returns its ID.
+func (r *AccountRepository) Insert(ctx context.Context, a domain.Account) (string, error) {
+	id := uuid.NewString()
+	_, err := r.Pool.Exec(ctx, "INSERT INTO checkbook_accounts (id, name) VALUES ($1, $2)", id, a.Name)
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+
 }

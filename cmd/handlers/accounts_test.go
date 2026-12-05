@@ -7,11 +7,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"fmt"
 
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
-type mockRepo struct{}
+type mockRepo struct {
+	InsertFn func(ctx context.Context, a domain.Account) (string, error)
+}
 
 func (m *mockRepo) Index(ctx context.Context) ([]domain.Account, error) {
 	bal := 100.0
@@ -31,6 +34,13 @@ func (m *mockRepo) Index(ctx context.Context) ([]domain.Account, error) {
 		}},
 	}
 	return []domain.Account{acct}, nil
+}
+
+func (m *mockRepo) Insert(ctx context.Context, a domain.Account) (string, error) {
+	if m.InsertFn != nil {
+		return m.InsertFn(ctx, a)
+	}
+	return "", fmt.Errorf("Insert not implemented")
 }
 
 func TestAccountsIndexHandler(t *testing.T) {
