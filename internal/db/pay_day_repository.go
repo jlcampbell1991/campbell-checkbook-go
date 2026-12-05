@@ -107,3 +107,18 @@ func (r *PayDayRepository) InsertDeposit(ctx context.Context, dep domain.PayDayD
 	// In a real implementation, you'd insert into DB.
 	return id, nil
 }
+
+// Insert creates a new PayDay (stub implementation) and returns its ID.
+func (r *PayDayRepository) Insert(ctx context.Context, req *domain.PayDayReq) (*domain.PayDay, error) {
+	id := uuid.New().String()
+	pd := &domain.PayDay{ID: id, Name: req.Name, Total: req.Total, AccountID: req.AccountID, Active: true}
+	// Stub does not persist.
+	return pd, nil
+}
+
+// Update modifies an existing PayDay (stub implementation) and returns the updated PayDay.
+func (r *PayDayRepository) Update(ctx context.Context, req *domain.PayDayReq, id string) (*domain.PayDay, error) {
+	pd := &domain.PayDay{ID: id, Name: req.Name, Total: req.Total, AccountID: req.AccountID, Active: true}
+	// Stub does not persist.
+	return pd, nil
+}

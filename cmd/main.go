@@ -69,6 +69,7 @@ func main() {
 	r.Use(middleware.Recoverer)
 
 	// Initialize line items handler and mount routes
+	accountRepo := db.NewAccountRepository(pool)
 	lineItemRepo := db.NewLineItemRepository(pool)
 
 	// GET – render the new line‑item form
@@ -144,14 +145,14 @@ func main() {
 	r.Handle("/javascripts/*", http.StripPrefix("/javascripts/", http.FileServer(jsDir)))
 
 	// Mount accounts routes (including home page)
-	r.Mount("/", handlers.NewAccountsHandler(db.NewAccountRepository(pool), tmpl).Router())
+	r.Mount("/", handlers.NewAccountsHandler(accountRepo, tmpl).Router())
 
 	// Mount transactions routes (including nested routes).
 	r.Mount("/transactions", handlers.TransactionRoutes(tmpl, db.NewTransactionRepository(pool)))
 
 	// Pay Days routes
 	payDayRepo := db.NewPayDayRepository(pool)
-	r.Mount("/pay-days", handlers.PayDayRoutes(tmpl, payDayRepo, db.NewTransactionRepository(pool)))
+	r.Mount("/pay-days", handlers.PayDayRoutes(tmpl, payDayRepo, accountRepo, lineItemRepo, db.NewTransactionRepository(pool)))
 	// Pay Day Deposits routes
 	r.Mount("/pay-day-deposits", handlers.PayDayDepositRoutes(tmpl, payDayRepo, lineItemRepo))
 	// Nested "new transaction" route used by the UI.

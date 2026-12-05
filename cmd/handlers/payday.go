@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -14,6 +15,7 @@ import (
 	"github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
 )
 
+// PayDayRepo defines repository methods needed by handlers.
 type PayDayRepo interface {
 	Index(ctx context.Context) ([]domain.PayDay, error)
 	Show(ctx context.Context, id string) (domain.PayDay, error)
@@ -21,11 +23,24 @@ type PayDayRepo interface {
 		domain.PayDayDeposit
 		LineItemName string
 	}, error)
+	Insert(ctx context.Context, req *domain.PayDayReq) (*domain.PayDay, error)
+	Update(ctx context.Context, req *domain.PayDayReq, id string) (*domain.PayDay, error)
+}
+
+// payDayService aggregates dependencies for PayDay handlers.
+type payDayService struct {
+	repo         PayDayRepo
+	accountRepo  *db.AccountRepository
+	lineItemRepo *db.LineItemRepository
+	txRepo       *db.TransactionRepository
+	tmpl         *template.Template
 }
 
 // PayDayRoutes registers routes for pay day related pages.
-func PayDayRoutes(t *template.Template, pdRepo PayDayRepo, txRepo *db.TransactionRepository) chi.Router {
+func PayDayRoutes(t *template.Template, pdRepo PayDayRepo, acctRepo *db.AccountRepository, liRepo *db.LineItemRepository, txRepo *db.TransactionRepository) chi.Router {
+	service := &payDayService{repo: pdRepo, accountRepo: acctRepo, lineItemRepo: liRepo, txRepo: txRepo, tmpl: t}
 	r := chi.NewRouter()
+	// Existing routes
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		payDays, err := pdRepo.Index(r.Context())
 		if err != nil {
@@ -53,7 +68,7 @@ func PayDayRoutes(t *template.Template, pdRepo PayDayRepo, txRepo *db.Transactio
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})
-	// Show a specific Pay Day
+	// Show route
 	r.Get("/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
 		payDay, err := pdRepo.Show(r.Context(), id)
@@ -99,13 +114,19 @@ func PayDayRoutes(t *template.Template, pdRepo PayDayRepo, txRepo *db.Transactio
 			return
 		}
 	})
-	// Get Paid endpoint – creates deposit transactions and redirects home
+	// New Pay Day form routes
+	r.Get("/new", service.new)
+	r.Post("/", service.create)
+	r.Get("/{id}/edit", service.edit)
+	r.Post("/{id}/edit", service.update)
+	// Get Paid route
 	r.Get("/{id}/get-paid", func(w http.ResponseWriter, r *http.Request) {
 		getPaidHandler(w, r, t, pdRepo, txRepo)
 	})
 	return r
 }
 
+// getPaidHandler remains unchanged.
 func getPaidHandler(w http.ResponseWriter, r *http.Request, tmpl *template.Template, pdRepo PayDayRepo, txRepo TransactionRepo) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
@@ -166,4 +187,137 @@ func getPaidHandler(w http.ResponseWriter, r *http.Request, tmpl *template.Templ
 		}
 	}
 	http.Redirect(w, r, "/transactions", http.StatusSeeOther)
+}
+
+// new renders the form for creating a Pay Day.
+func (s *payDayService) new(w http.ResponseWriter, r *http.Request) {
+	accounts, err := s.accountRepo.Index(r.Context())
+	if err != nil {
+		log.Printf("account index error: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	data := struct {
+		Title    string
+		Action   string
+		Method   string
+		Accounts []domain.Account
+	}{
+		Title:    "New Pay Day",
+		Action:   "/pay-days",
+		Method:   "post",
+		Accounts: accounts,
+	}
+	var body bytes.Buffer
+	if err := s.tmpl.ExecuteTemplate(&body, "pay_days_form.tmpl", data); err != nil {
+		log.Printf("pay day form template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	page := struct {
+		Title string
+		Body  template.HTML
+	}{Title: data.Title, Body: template.HTML(body.String())}
+	if err := s.tmpl.ExecuteTemplate(w, "application.tmpl", page); err != nil {
+		log.Printf("layout template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// create processes the new Pay Day form submission.
+func (s *payDayService) create(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+	name := r.FormValue("name")
+	totalStr := r.FormValue("total")
+	accountID := r.FormValue("account")
+	if name == "" || totalStr == "" || accountID == "" {
+		http.Error(w, "missing required fields", http.StatusBadRequest)
+		return
+	}
+	total, err := strconv.ParseFloat(totalStr, 64)
+	if err != nil {
+		http.Error(w, "invalid total", http.StatusBadRequest)
+		return
+	}
+	req := &domain.PayDayReq{Name: name, Total: total, AccountID: accountID}
+	if _, err := s.repo.Insert(r.Context(), req); err != nil {
+		log.Printf("pay day insert error: %v", err)
+		http.Error(w, "failed to create pay day", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/pay-days", http.StatusSeeOther)
+}
+
+// edit renders the edit form for an existing Pay Day.
+func (s *payDayService) edit(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	payDay, err := s.repo.Show(r.Context(), id)
+	if err != nil {
+		http.Error(w, "pay day not found", http.StatusNotFound)
+		return
+	}
+	accounts, err := s.accountRepo.Index(r.Context())
+	if err != nil {
+		log.Printf("account index error: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	data := struct {
+		Title    string
+		Action   string
+		Method   string
+		PayDay   domain.PayDay
+		Accounts []domain.Account
+	}{
+		Title:    "Edit Pay Day",
+		Action:   fmt.Sprintf("/pay-days/%s/edit", id),
+		Method:   "post",
+		PayDay:   payDay,
+		Accounts: accounts,
+	}
+	var body bytes.Buffer
+	if err := s.tmpl.ExecuteTemplate(&body, "pay_days_form.tmpl", data); err != nil {
+		log.Printf("pay day edit form template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	page := struct {
+		Title string
+		Body  template.HTML
+	}{Title: data.Title, Body: template.HTML(body.String())}
+	if err := s.tmpl.ExecuteTemplate(w, "application.tmpl", page); err != nil {
+		log.Printf("layout template error: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// update processes the edit Pay Day form submission.
+func (s *payDayService) update(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+	id := chi.URLParam(r, "id")
+	name := r.FormValue("name")
+	totalStr := r.FormValue("total")
+	accountID := r.FormValue("account")
+	if name == "" || totalStr == "" || accountID == "" {
+		http.Error(w, "missing required fields", http.StatusBadRequest)
+		return
+	}
+	total, err := strconv.ParseFloat(totalStr, 64)
+	if err != nil {
+		http.Error(w, "invalid total", http.StatusBadRequest)
+		return
+	}
+	req := &domain.PayDayReq{Name: name, Total: total, AccountID: accountID}
+	if _, err := s.repo.Update(r.Context(), req, id); err != nil {
+		log.Printf("pay day update error: %v", err)
+		http.Error(w, "failed to update pay day", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, fmt.Sprintf("/pay-days/%s", id), http.StatusSeeOther)
 }
