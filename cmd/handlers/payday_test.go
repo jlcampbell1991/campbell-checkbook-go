@@ -1,0 +1,66 @@
+package handlers
+
+import (
+    "context"
+    "net/http"
+	"net/http/httptest"
+	"testing"
+    "github.com/go-chi/chi/v5"
+    "github.com/jlcampbell1991/campbell-checkbook-go/internal/domain"
+    "html/template"
+)
+
+// MockPayDayRepo implements PayDayRepo for tests.
+type MockPayDayRepo struct {
+    ShowFn       func(ctx context.Context, id string) (domain.PayDay, error)
+    GetDepositsFn func(ctx context.Context, payDayID string) ([]struct {
+        domain.PayDayDeposit
+        LineItemName string
+    }, error)
+    IndexFn func(ctx context.Context) ([]domain.PayDay, error)
+}
+
+func (m *MockPayDayRepo) Index(ctx context.Context) ([]domain.PayDay, error) { return m.IndexFn(ctx) }
+func (m *MockPayDayRepo) Show(ctx context.Context, id string) (domain.PayDay, error) { return m.ShowFn(ctx, id) }
+func (m *MockPayDayRepo) GetDeposits(ctx context.Context, id string) ([]struct {
+    domain.PayDayDeposit
+    LineItemName string
+}, error) {
+    return m.GetDepositsFn(ctx, id)
+}
+
+func TestGetPaidHandler_NoDepositsRedirect(t *testing.T) {
+    tmpl := &template.Template{}
+    mockRepo := &MockPayDayRepo{
+        ShowFn: func(ctx context.Context, id string) (domain.PayDay, error) {
+            return domain.PayDay{ID: id, Name: "TestPD"}, nil
+        },
+        GetDepositsFn: func(ctx context.Context, id string) ([]struct {
+            domain.PayDayDeposit
+            LineItemName string
+        }, error) {
+            return []struct {
+                domain.PayDayDeposit
+                LineItemName string
+            }{}, nil // no deposits
+        },
+        IndexFn: func(ctx context.Context) ([]domain.PayDay, error) { return nil, nil },
+    }
+
+    // Use nil TransactionRepository because no deposits will be processed.
+    req := httptest.NewRequest("GET", "/pay-days/123/get-paid", nil)
+    // Set chi URL param
+    routeCtx := chi.NewRouteContext()
+    routeCtx.URLParams.Add("id", "123")
+    req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, routeCtx))
+    w := httptest.NewRecorder()
+
+    getPaidHandler(w, req, tmpl, mockRepo, nil)
+
+    if w.Code != http.StatusSeeOther {
+        t.Fatalf("expected status %d, got %d", http.StatusSeeOther, w.Code)
+    }
+    if loc := w.Header().Get("Location"); loc != "/" {
+        t.Fatalf("expected redirect to '/', got %s", loc)
+    }
+}
