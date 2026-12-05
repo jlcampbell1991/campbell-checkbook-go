@@ -193,6 +193,40 @@ func (r *LineItemRepository) ListActive(ctx context.Context) ([]domain.LineItem,
 	return items, rows.Err()
 }
 
+// ListActiveWithBudget returns active line items with their calculated budget.
+func (r *LineItemRepository) ListActiveWithBudget(ctx context.Context) ([]domain.LineItem, error) {
+	const query = `SELECT items.id, items.name, items.balance, items.active, items.account_id,
+        (SELECT SUM(deps.amount)
+           FROM checkbook_pay_day_deposits deps
+           LEFT JOIN checkbook_pay_days pd ON deps.pay_day_id = pd.id
+           WHERE deps.line_item_id = items.id AND pd.active = true) AS budget
+     FROM checkbook_line_items items
+     WHERE items.active = true
+     ORDER BY items.name`
+	rows, err := r.Pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []domain.LineItem
+	for rows.Next() {
+		var li domain.LineItem
+		var bal sql.NullFloat64
+		var bud sql.NullFloat64
+		if err := rows.Scan(&li.ID, &li.Name, &bal, &li.Active, &li.AccountID, &bud); err != nil {
+			return nil, err
+		}
+		if bal.Valid {
+			li.Balance = &bal.Float64
+		}
+		if bud.Valid {
+			li.Budget = &bud.Float64
+		}
+		items = append(items, li)
+	}
+	return items, rows.Err()
+}
+
 // DeleteTransaction removes a transaction belonging to this line item.
 func (r *LineItemRepository) DeleteTransaction(ctx context.Context, lineItemID, txID string) error {
 	// Deleting a transaction does not require the lineItemID for the repository; we simply delete by transaction ID.

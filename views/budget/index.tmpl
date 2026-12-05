@@ -1,0 +1,30 @@
+{{define "budget_index"}}
+    {{template "application.tmpl" .}}
+{{end}}
+
+{{define "budget_body"}}
+    <h2>Monthly Budget</h2>
+    <table class="resource-menu">
+        <tr>
+            <td><a href="/budget/download">Download</a></td>
+        </tr>
+    </table>
+    <div class="tables">
+        <table class="rows" id="budget">
+            <tr>
+                <th>Line Item</th>
+                <th>Budget</th>
+            </tr>
+            {{range .Items}}
+            <tr>
+                <td><a href="/line-items/{{.ID}}">{{.Name}}</a></td>
+                <td class="currency deposit">{{Format .Budget}}</td>
+            </tr>
+            {{end}}
+            <tr>
+                <th>Total</th>
+                <td class="currency deposit"><strong>{{Format .Total}}</strong></td>
+            </tr>
+        </table>
+    </div>
+{{end}}
