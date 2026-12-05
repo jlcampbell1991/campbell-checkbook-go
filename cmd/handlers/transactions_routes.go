@@ -30,7 +30,8 @@ type TransactionRepo interface {
 	Update(context.Context, domain.Transaction) error
 	UpdateLineItemBalance(context.Context, string, float64) error
 	// NEW: delete a transaction by ID
-	Delete(context.Context, string) error
+	FindByTransferID(context.Context, string) ([]domain.Transaction, error)
+	DeleteByID(context.Context, string) error
 }
 
 func TransactionRoutes(t *template.Template, repo TransactionRepo) chi.Router {
@@ -250,7 +251,52 @@ func (s *transactionService) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Load the associated line item.
+	// If transaction is part of a transfer, delete all sibling transactions.
+	if tx.TransferID != "" {
+		siblings, err := s.repo.FindByTransferID(r.Context(), tx.TransferID)
+		if err != nil {
+			log.Printf("find transactions by transfer ID error: %v", err)
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		for _, t := range siblings {
+			li, err := s.repo.GetLineItem(r.Context(), t.LineItemID)
+			if err != nil {
+				log.Printf("line item lookup error (delete transfer): %v", err)
+				http.Error(w, "invalid line item", http.StatusBadRequest)
+				return
+			}
+			var current float64
+			if li.Balance != nil {
+				current = *li.Balance
+			}
+			var newBal float64
+			if strings.EqualFold(t.Category, "deposit") {
+				newBal = current - t.Amount
+			} else {
+				newBal = current + t.Amount
+			}
+			if err := s.repo.UpdateLineItemBalance(r.Context(), t.LineItemID, newBal); err != nil {
+				log.Printf("update line item balance error (delete transfer): %v", err)
+				http.Error(w, "internal server error", http.StatusInternalServerError)
+				return
+			}
+			if err := s.repo.DeleteByID(r.Context(), t.ID); err != nil {
+				log.Printf("delete transaction error (transfer): %v", err)
+				http.Error(w, "internal server error", http.StatusInternalServerError)
+				return
+			}
+		}
+		// Redirect to the original transaction's line item page.
+		redirect := "/"
+		if tx.LineItemID != "" {
+			redirect = fmt.Sprintf("/line-items/%s", tx.LineItemID)
+		}
+		http.Redirect(w, r, redirect, http.StatusSeeOther)
+		return
+	}
+
+	// Single transaction delete flow.
 	li, err := s.repo.GetLineItem(r.Context(), tx.LineItemID)
 	if err != nil {
 		log.Printf("line item lookup error (delete): %v", err)
@@ -262,7 +308,6 @@ func (s *transactionService) delete(w http.ResponseWriter, r *http.Request) {
 		current = *li.Balance
 	}
 
-	// Compute the new balance – inverse of creation logic.
 	var newBal float64
 	if strings.EqualFold(tx.Category, "deposit") {
 		newBal = current - tx.Amount
@@ -270,21 +315,18 @@ func (s *transactionService) delete(w http.ResponseWriter, r *http.Request) {
 		newBal = current + tx.Amount
 	}
 
-	// Persist the updated balance.
 	if err := s.repo.UpdateLineItemBalance(r.Context(), tx.LineItemID, newBal); err != nil {
 		log.Printf("update line item balance error (delete): %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	// Delete the transaction.
-	if err := s.repo.Delete(r.Context(), id); err != nil {
+	if err := s.repo.DeleteByID(r.Context(), id); err != nil {
 		log.Printf("delete transaction error: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	// Redirect back to the line‑item view (or home).
 	redirect := "/"
 	if tx.LineItemID != "" {
 		redirect = fmt.Sprintf("/line-items/%s", tx.LineItemID)

@@ -54,7 +54,11 @@ func (m *mockTxRepo) Show(ctx context.Context, id string) (domain.Transaction, e
 	return domain.Transaction{}, nil
 }
 func (m *mockTxRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
-func (m *mockTxRepo) Delete(ctx context.Context, id string) error             { return nil }
+func (m *mockTxRepo) DeleteByID(ctx context.Context, id string) error         { return nil }
+
+func (m *mockTxRepo) FindByTransferID(ctx context.Context, transferID string) ([]domain.Transaction, error) {
+	return nil, nil
+}
 
 func TestTransferNewForm(t *testing.T) {
 	tmpl := parseTemplates()

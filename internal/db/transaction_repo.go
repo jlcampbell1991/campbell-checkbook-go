@@ -154,8 +154,8 @@ func (r *TransactionRepository) Update(ctx context.Context, tx domain.Transactio
 	return err
 }
 
-// Delete removes a transaction.
-func (r *TransactionRepository) Delete(ctx context.Context, id string) error {
+// DeleteByID removes a transaction.
+func (r *TransactionRepository) DeleteByID(ctx context.Context, id string) error {
 	_, err := r.Pool.Exec(ctx, "DELETE FROM checkbook_transactions WHERE id=$1", id)
 	return err
 }
@@ -184,4 +184,25 @@ func (r *TransactionRepository) Show(ctx context.Context, id string) (domain.Tra
 		}
 	}
 	return tx, nil
+}
+
+// FindByTransferID returns all transactions sharing the given transfer ID.
+func (r *TransactionRepository) FindByTransferID(ctx context.Context, transferID string) ([]domain.Transaction, error) {
+	rows, err := r.Pool.Query(ctx, `SELECT id, amount, category, line_item_id FROM checkbook_transactions WHERE transfer_id=$1`, transferID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var txs []domain.Transaction
+	for rows.Next() {
+		var tx domain.Transaction
+		if err := rows.Scan(&tx.ID, &tx.Amount, &tx.Category, &tx.LineItemID); err != nil {
+			return nil, err
+		}
+		txs = append(txs, tx)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return txs, nil
 }

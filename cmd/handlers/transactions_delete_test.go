@@ -12,13 +12,14 @@ import (
 
 type mockDeleteRepo struct {
 	// fields to capture calls
-	showTx       domain.Transaction
-	lineItemBal  float64
-	updateCalled bool
-	updatedID    string
-	updatedBal   float64
-	deleteCalled bool
-	deletedID    string
+	showTx           domain.Transaction
+	txs              []domain.Transaction
+	lineItemBalances map[string]float64
+	updateCalls      []struct {
+		ID  string
+		Bal float64
+	}
+	deleteCalls []string
 }
 
 func (m *mockDeleteRepo) Index(page int) ([]domain.Transaction, error) { return nil, nil }
@@ -26,7 +27,10 @@ func (m *mockDeleteRepo) Create(ctx context.Context, tx domain.Transaction) (str
 	return "", nil
 }
 func (m *mockDeleteRepo) GetLineItem(ctx context.Context, id string) (domain.LineItem, error) {
-	bal := m.lineItemBal
+	bal, ok := m.lineItemBalances[id]
+	if !ok {
+		bal = 0
+	}
 	return domain.LineItem{ID: id, Name: "TestItem", Balance: &bal}, nil
 }
 func (m *mockDeleteRepo) Show(ctx context.Context, id string) (domain.Transaction, error) {
@@ -34,22 +38,33 @@ func (m *mockDeleteRepo) Show(ctx context.Context, id string) (domain.Transactio
 }
 func (m *mockDeleteRepo) Update(ctx context.Context, tx domain.Transaction) error { return nil }
 func (m *mockDeleteRepo) UpdateLineItemBalance(ctx context.Context, id string, bal float64) error {
-	m.updateCalled = true
-	m.updatedID = id
-	m.updatedBal = bal
+	m.updateCalls = append(m.updateCalls, struct {
+		ID  string
+		Bal float64
+	}{ID: id, Bal: bal})
 	return nil
 }
-func (m *mockDeleteRepo) Delete(ctx context.Context, id string) error {
-	m.deleteCalled = true
-	m.deletedID = id
+
+func (m *mockDeleteRepo) FindByTransferID(ctx context.Context, transferID string) ([]domain.Transaction, error) {
+	var result []domain.Transaction
+	for _, tx := range m.txs {
+		if tx.TransferID == transferID {
+			result = append(result, tx)
+		}
+	}
+	return result, nil
+}
+func (m *mockDeleteRepo) DeleteByID(ctx context.Context, id string) error {
+	m.deleteCalls = append(m.deleteCalls, id)
 	return nil
 }
 
 func TestTransactionDeleteHandler(t *testing.T) {
 	// Prepare mock repo with a deposit transaction.
 	repo := &mockDeleteRepo{
-		showTx:      domain.Transaction{ID: "tx123", Amount: 10.0, Category: "deposit", LineItemID: "li1"},
-		lineItemBal: 100.0,
+		showTx:           domain.Transaction{ID: "tx123", Amount: 10.0, Category: "deposit", LineItemID: "li1"},
+		txs:              []domain.Transaction{{ID: "tx123", Amount: 10.0, Category: "deposit", LineItemID: "li1"}},
+		lineItemBalances: map[string]float64{"li1": 100.0},
 	}
 	funcMap := template.FuncMap{"Format": domain.Format, "IsWithdrawal": domain.IsWithdrawal, "Value": domain.Value, "Lower": domain.Lower, "DateFormat": domain.DateFormat, "Number": domain.Number}
 	tmpl, err := template.New("").Funcs(funcMap).ParseGlob("../../views/**/*.tmpl")
@@ -69,20 +84,20 @@ func TestTransactionDeleteHandler(t *testing.T) {
 	if loc != expectedLoc {
 		t.Fatalf("expected redirect to %s, got %s", expectedLoc, loc)
 	}
-	if !repo.updateCalled {
-		t.Fatalf("UpdateLineItemBalance not called")
+	if len(repo.updateCalls) != 1 {
+		t.Fatalf("UpdateLineItemBalance called %d times, expected 1", len(repo.updateCalls))
 	}
-	if repo.updatedID != "li1" {
-		t.Fatalf("UpdateLineItemBalance called with wrong ID: %s", repo.updatedID)
+	if repo.updateCalls[0].ID != "li1" {
+		t.Fatalf("UpdateLineItemBalance called with wrong ID: %s", repo.updateCalls[0].ID)
 	}
 	expectedBal := 90.0 // 100 - 10 (deposit deletion)
-	if repo.updatedBal != expectedBal {
-		t.Fatalf("expected new balance %v, got %v", expectedBal, repo.updatedBal)
+	if repo.updateCalls[0].Bal != expectedBal {
+		t.Fatalf("expected new balance %v, got %v", expectedBal, repo.updateCalls[0].Bal)
 	}
-	if !repo.deleteCalled {
-		t.Fatalf("Delete not called on repository")
+	if len(repo.deleteCalls) != 1 {
+		t.Fatalf("Delete called %d times, expected 1", len(repo.deleteCalls))
 	}
-	if repo.deletedID != "tx123" {
-		t.Fatalf("Delete called with wrong ID: %s", repo.deletedID)
+	if repo.deleteCalls[0] != "tx123" {
+		t.Fatalf("Delete called with wrong ID: %s", repo.deleteCalls[0])
 	}
 }
